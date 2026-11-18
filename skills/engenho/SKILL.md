@@ -3,7 +3,7 @@ name: engenho
 description: "Operate engenho, the Rust Kubernetes runtime (ctl, MCP)"
 allowed-tools: Bash, Read, Glob, Grep, mcp__engenho__cluster_status, mcp__engenho__cluster_config, mcp__engenho__cluster_kubeconfig, mcp__engenho__cluster_snapshot_meta, mcp__engenho__cluster_pods, mcp__engenho__cluster_resource_list, mcp__engenho__cluster_resource_get, mcp__engenho__control_hello_show, mcp__engenho__control_runtime_show, mcp__engenho__control_boot_show, mcp__engenho__control_boot_attempts, mcp__engenho__control_init_show, mcp__engenho__control_config_show, mcp__engenho__control_config_leaves, mcp__engenho__control_config_get, mcp__engenho__control_config_overrides, mcp__engenho__control_config_drift, mcp__engenho__control_children_list, mcp__engenho__control_children_get, mcp__engenho__control_pki_show, mcp__engenho__control_store_show, mcp__engenho__control_kubeconfigs_list, mcp__engenho__control_events_list, mcp__engenho__control_logs_list, mcp__engenho__control_audit_list, mcp__engenho__control_control_show
 metadata:
-  version: "0.2.1"
+  version: "0.2.2"
   last_verified: "2026-09-22"
   domain_keywords:
     - "engenho"
@@ -114,19 +114,8 @@ A near-miss trait naming your use case in its own header is not evidence it fits
 
 ## ★ Platform gaps are TYPED, never faked
 
-darwin cannot host a network namespace or a Linux mount. Those are facts about
-the world, so they get types rather than stubs — and nothing else in the
-cluster distinguishes a computed result from a real one, because the pod gets
-an address either way and `kubectl` shows it either way.
+A gap the host cannot fill (darwin has no network namespace or Linux mount) gets a type, never a stub that returns success. The type table and the rule: `references/platform-gaps.md`.
 
-| type | meaning |
-|---|---|
-| `DatapathInstall::{Computed,Installed}` | kube-proxy rules computed vs. installed in a kernel |
-| `PolicyDatapath::{Computed,Installed}` | NetworkPolicy tracked vs. actually filtering |
-| `CniInstall::{Planned,Invoked}` | chain planned vs. plugins executed (published as `engenho.io/cni-install`) |
-
-When adding a capability that cannot work on the host, copy this shape. A stub
-that returns success is the failure mode these exist to prevent.
 
 Where Linux hosts are going (the host only boots and runs engenho; the node itself as a release): `references/service-layer.md`.
 
@@ -138,58 +127,12 @@ Which crate owns which concern (types, apiserver, revoada, teia, store, substrat
 
 ## The non-negotiable rules (don't violate)
 
-1. **No hand-authored K8s resource types** — every kind is generated from OpenAPI
-   v3 by `kube-forge`; extend the generator, never sprintf YAML.
-2. **Secrets through cofre** — k8s Secret objects carry references, not plaintext.
-3. **One truth, many faces** — never let a face own state; translate to
-   `ResourceCommand`/`StoreMesh`.
-4. **Attest every transition** — role shifts + materializations write
-   BLAKE3+ed25519 chain blocks; trust = K-of-N independent rebuilds (`QuorumOutcome`).
-5. **Ship the producer with the vocabulary** — see the defect class above. A
-   trait with backends and no caller is the most common way a capability is
-   absent while every test is green.
-6. **A detached task must NOT hold `Arc<StoreMesh>`** — it keeps the Raft log
-   and fjall handles alive for the process lifetime, so shutdown can never
-   reclaim the store. Hit twice (the :10250 and :2379 listeners); both now hold
-   a `Weak` and there is a regression test.
-7. **Tatara/shigoto/shikumi, not bespoke** — daemon supervision, work graphs, and
-   config go through the substrate primitives; shell beyond 3-line glue → tatara-script.
-8. **Security follows kakoi** — a pod is secure by what it does not say,
-   and its enclosure renders blue's `access` capabilities. A policy decision goes in
-   `engenho-kubelet/blue/kakoi/kakoi.b` under an empty posture, never in Rust. Every
-   process path enters through kakoi. A field the node cannot honour refuses that one
-   pod, never silently. Each control is configured off, never deleted. What holds
-   today and the open roots: `docs/SECURITY.md`.
+Eight rules (generated types, cofre secrets, one truth many faces, attestation, producer with vocabulary, no `Arc<StoreMesh>` in a detached task, tatara/shigoto/shikumi, kakoi security): `references/rules.md`. Load before any code change.
 
 ## Common tasks
 
-- **"Is this machine's engenho healthy / why won't it boot?"** → `engenho
-  status` (whole-daemon report; `--remote <name>`, `--json`; exit 0 healthy,
-  1 degraded, 4 unreachable). To dig in: `engenho ctl runtime show`, then `boot show` (the failed phase and its error), `config
-  drift`, `logs list --level warn`. A held failure is fixed by `config set …`
-  (an override) or a declared-file change, then `runtime retry` — no restart of
-  the process.
-- **"What's the state of cluster X?"** → `mcp__engenho__cluster_status` then
-  `cluster_pods` / `cluster_resource_list`.
-- **"Run OCI pods on a darwin host whose engenho is `native`"** → a second
-  daemon with `kubelet_backend: podman` on a started podman machine, with its
-  own `cluster.name`, `node_manifests_dir`, `data_dir`, ports and control
-  socket. On defaults it loads `/etc/engenho/manifests.d` and runs the host's
-  workloads (near miss 2026-11-06); check `config-show | rg /etc` first.
-- **"A pod stays ClosureUntrusted"** → read the live
-  `runtime.closure_signatures`; a refusal made under an earlier mode is not
-  retried, so delete the pod (pangea-postgres, 42 d, 2026-11-06).
-- **"Bring up / tear down the local cluster"** → kikai `up` / `destroy` (suggest the
-  user run via `! kikai …` for interactive auth).
-- **"Where is the <X> state machine?"** → `engenho/docs/STATE-MACHINES.md` index →
-  the named source file (the doc names code, never a model; `ci/doc-sources.tlisp`
-  fails CI on a pointer that stops resolving).
-- **"Why engenho / is this worth it / what is it for?"** → read
-  [`docs/WHY-ENGENHO.md`](https://github.com/pleme-io/engenho/blob/main/docs/WHY-ENGENHO.md). The short version: `references/why-engenho.md`.
-- **"Add a new typed primitive to the typescape"** → impl `Typescape` (round-trip
-  law) per `engenho/docs/TYPESCAPE.md`, through the sui bridge
-  (`engenho-sui-typescape`); a foreign type takes a local newtype to dodge the
-  orphan rule.
+Task recipes (machine health and boot failure, cluster state, podman daemon on darwin, ClosureUntrusted, local cluster up/down, state machines, why engenho, typescape primitive): `references/common-tasks.md`.
+
 
 This skill is deployed via blackmatter home-manager; changes land on `nix run
 .#rebuild` from the nix repo.
@@ -207,3 +150,6 @@ This skill is deployed via blackmatter home-manager; changes land on `nix run
 - `references/qualification.md`: qualifying manifests on engenho, and what to do when it lacks a capability
 - `references/crate-map.md`: where each concern lives in the workspace
 - `references/why-engenho.md`: the short case for engenho (testing / simulation / embedding)
+- `references/platform-gaps.md`: the typed platform-gap table (Computed vs Installed)
+- `references/rules.md`: the eight non-negotiable rules; load before any code change
+- `references/common-tasks.md`: task-to-command recipes; load when asked "is it healthy", "bring up", "where is"
