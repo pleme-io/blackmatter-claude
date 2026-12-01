@@ -389,6 +389,10 @@
               plugins = lib.filter (lib.hasPrefix "--plugin-dir=") glm.flags;
             in
             assert lib.assertMsg (lib.length plugins == 2) "zai-glm: expected both Z.ai plugins, got ${builtins.toJSON plugins}";
+            assert lib.assertMsg (
+              hm.config.blackmatter.components.claude.bearerHeadersHelper "/run/mcp token"
+              == "${credential}/bin/claude-provider-credential bearer '/run/mcp token'"
+            ) "zai-glm: bearerHeadersHelper must run the provider credential in bearer mode on the quoted key file";
             pkgs.runCommand "zai-glm-check" { nativeBuildInputs = [ pkgs.jq pkgs.nodejs ]; } ''
               export HOME=$TMPDIR
               server='.mcpServers."zai-mcp-server"'

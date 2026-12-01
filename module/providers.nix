@@ -137,6 +137,17 @@ in
     '';
   };
 
+  options.blackmatter.components.claude.bearerHeadersHelper = mkOption {
+    type = types.functionTo types.str;
+    readOnly = true;
+    default = keyFile: "${credential}/bin/claude-provider-credential bearer ${lib.escapeShellArg keyFile}";
+    description = ''
+      Key file path to the headersHelper command of an http MCP server: it prints
+      the key in that file as an Authorization bearer header at connect time, so
+      the key never lands in the store, argv or the MCP config.
+    '';
+  };
+
   config = lib.mkMerge [
     {
       blackmatter.components.claude.providers.glm =
