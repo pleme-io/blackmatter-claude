@@ -106,11 +106,11 @@ If no substrate recipe matches the intent:
 3. **Follow substrate conventions:**
    - Accept `{ pkgs, lib, ... }` as arguments
    - Return a function that takes project-specific config
-   - Provide `packages`, `overlays`, `devShells`, `apps` outputs
+   - Provide `packages`, `checks`, `overlays`, `devShells`, `apps` outputs; every test is a `checks` derivation
    - Use `lib.cleanSource` for source filtering
-   - Use `release-helpers.nix` for lifecycle apps (bump, release, check-all)
+   - Use `release-helpers.nix` for lifecycle apps (bump, release)
 4. **If it's a common pattern, create a `-flake.nix` wrapper** for zero-boilerplate usage
-5. **Test it:** `nix build`, `nix run .#check-all`
+5. **Test it:** `nix build --no-link .#checks.<system>.<name>`. In pleme-io, tests run only through nix: a guardrail blocks `cargo build|test|check|clippy|nextest` (it fills `./target` and skips the store cache)
 6. **Push substrate, update downstream flake locks**
 
 Then proceed to Step 4 to create the corresponding domain skill.
