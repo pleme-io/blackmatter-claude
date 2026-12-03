@@ -943,7 +943,13 @@ in
       server = mkOption {
         type = types.str;
         default = "https://ntfy.sh";
-        description = "ntfy server base URL.";
+        description = "The single ntfy server base URL, kept as the older spelling of `servers`: it is the whole list while `servers` is null.";
+      };
+
+      servers = mkOption {
+        type = types.nullOr (types.nonEmptyListOf types.str);
+        default = null;
+        description = "Every ntfy server base URL, in order; null is `[ server ]`. noroshi publishes each message to every one (a fan-out: one down never stops the others), and the agent inbox reads the first that answers. Put the fleet's own ntfy first and keep ntfy.sh after it for the phone.";
       };
 
       topicFile = mkOption {
@@ -1062,7 +1068,8 @@ in
       default = null;
       description = ''
         The inbox program. It answers two verbs: `poll <stateFile> <topicFile>
-        <server> [<alertsUrl>]` reads the ntfy topic with ntfy's poll API and folds what it
+        <servers> [<alertsUrl>]` (servers comma-separated, the first that
+        answers is read) reads the ntfy topic with ntfy's poll API and folds what it
         reads into the state file; `hook <stateFile> <staleSeconds>
         <digestHours> <maxLines>` prints one line per open alert, nothing when
         all is clear, and a `plantao: inbox blind (reason)` line when it cannot
@@ -1134,7 +1141,13 @@ in
     server = mkOption {
       type = types.nullOr types.str;
       default = null;
-      description = "ntfy server base URL. Null: noroshi.ntfy.server.";
+      description = "One ntfy server base URL, the older spelling of `servers`: when set it is the whole list. Null: `servers`.";
+    };
+
+    servers = mkOption {
+      type = types.nullOr (types.nonEmptyListOf types.str);
+      default = null;
+      description = "The ntfy servers the poller reads, in order: each poll reads the first that answers and records which one it read. Null: noroshi.ntfy.servers.";
     };
 
     stateFile = mkOption {

@@ -50,6 +50,8 @@ let
   skillsCfg = cfg.skills;
   guardrailCfg = cfg.guardrail;
   noroshiCfg = cfg.noroshi;
+  ntfyServers =
+    if noroshiCfg.ntfy.servers != null then noroshiCfg.ntfy.servers else [ noroshiCfg.ntfy.server ];
   skillUsageCfg = cfg.skillUsage;
   inboxCfg = cfg.agentInbox;
   themeCfg = cfg.theme;
@@ -694,8 +696,8 @@ in
         }
         // lib.optionalAttrs (noroshiCfg.ntfy.topicFile != null) {
           ntfy = {
+            servers = ntfyServers;
             inherit (noroshiCfg.ntfy)
-              server
               priorities
               tags
               titles
@@ -730,13 +732,19 @@ in
           else
             "${config.xdg.stateHome}/plantao-inbox/state.json";
         topic = if inboxCfg.topicFile != null then inboxCfg.topicFile else noroshiCfg.ntfy.topicFile;
-        server = if inboxCfg.server != null then inboxCfg.server else noroshiCfg.ntfy.server;
+        servers =
+          if inboxCfg.server != null then
+            [ inboxCfg.server ]
+          else if inboxCfg.servers != null then
+            inboxCfg.servers
+          else
+            ntfyServers;
         pollArgs = [
           exe
           "poll"
           state
           (toString topic)
-          server
+          (lib.concatStringsSep "," servers)
         ]
         ++ lib.optional (inboxCfg.poll.alertsUrl != null) inboxCfg.poll.alertsUrl;
         rule = {
