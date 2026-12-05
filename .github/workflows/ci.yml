@@ -12,9 +12,13 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  resolve:
+    uses: pleme-io/substrate/.github/workflows/runner-resolve.yml@main
+
   flake-check:
     name: nix flake check
-    runs-on: ubuntu-24.04
+    needs: resolve
+    runs-on: ${{ needs.resolve.outputs.runner }}
     permissions:
       contents: read
     steps:
