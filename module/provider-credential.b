@@ -1,4 +1,4 @@
-#!/usr/bin/env -S blue --allow filesystem --allow process
+#!/usr/bin/env -S blue --allow environment --allow filesystem --allow process
 @moduledoc """
 Hands a Claude Code provider's key from its file to what needs it: printed in the
 shape each helper wants, or set in one variable of a command it runs.
