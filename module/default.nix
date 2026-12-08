@@ -786,8 +786,13 @@ in
             };
             StartInterval = inboxCfg.poll.intervalSeconds;
             RunAtLoad = true;
-            ProcessType = "Background";
-            LowPriorityIO = true;
+            # A health poller at background QoS reads as an outage: under
+            # sustained load the poller is starved past its curl timeouts and
+            # the hook reports blind (cid, 2026-12-08: failures only inside
+            # load extremes, zero on plo where the same code runs at normal
+            # priority; the path itself 200s at ~60 ms when foreground).
+            ProcessType = "Adaptive";
+            LowPriorityIO = false;
           };
         };
 
