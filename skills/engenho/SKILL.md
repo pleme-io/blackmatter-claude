@@ -3,8 +3,8 @@ name: engenho
 description: "Operate engenho, the Rust Kubernetes runtime (ctl, MCP)"
 allowed-tools: Bash, Read, Glob, Grep, mcp__engenho__cluster_status, mcp__engenho__cluster_config, mcp__engenho__cluster_kubeconfig, mcp__engenho__cluster_snapshot_meta, mcp__engenho__cluster_pods, mcp__engenho__cluster_resource_list, mcp__engenho__cluster_resource_get, mcp__engenho__control_hello_show, mcp__engenho__control_runtime_show, mcp__engenho__control_boot_show, mcp__engenho__control_boot_attempts, mcp__engenho__control_init_show, mcp__engenho__control_config_show, mcp__engenho__control_config_leaves, mcp__engenho__control_config_get, mcp__engenho__control_config_overrides, mcp__engenho__control_config_drift, mcp__engenho__control_children_list, mcp__engenho__control_children_get, mcp__engenho__control_pki_show, mcp__engenho__control_store_show, mcp__engenho__control_kubeconfigs_list, mcp__engenho__control_events_list, mcp__engenho__control_logs_list, mcp__engenho__control_audit_list, mcp__engenho__control_control_show
 metadata:
-  version: "0.2.2"
-  last_verified: "2026-09-22"
+  version: "0.2.3"
+  last_verified: "2026-12-16"
   domain_keywords:
     - "engenho"
     - "kikai"
@@ -151,9 +151,9 @@ Limits: `engenho/docs/TESTING-A-RUNTIME.md`.
 
 ## Navigating the codebase
 
-Which crate owns which concern (types, apiserver, revoada, teia, store, substrate, controllers, fonte, runtime, control plane, MCP, etcd/CSI/CNI): `references/crate-map.md`. Fast code search: `mcp__codesearch__search_exact` / `semantic_search`, or `cargo test -p <crate>` to verify a change.
+Which crate owns which concern (types, apiserver, revoada, teia, store, substrate, controllers, fonte, runtime, control plane, MCP, etcd/CSI/CNI): `references/crate-map.md`. Search: `mcp__codesearch__search_exact` / `semantic_search`; verify with `cargo test -p <crate>`.
 
-## The non-negotiable rules (don't violate)
+## The non-negotiable rules
 
 - **No hand-authored K8s resource types** — every kind is generated from OpenAPI
    v3 by `kube-forge`; extend the generator, never sprintf YAML.
@@ -187,7 +187,7 @@ Which crate owns which concern (types, apiserver, revoada, teia, store, substrat
 - `references/kikai.md`: kikai subcommands and its lifecycle FSM
 - `references/contract-ring.md`: contract states, oracle verdicts, differential commands
 - `references/no-producer-defect.md`: the defect-class receipts
-- `references/service-layer.md`: engenho as a Linux node's whole service layer, and the node as a release
+- `references/service-layer.md`: engenho as a Linux node's whole service layer, the node as a release, heavy work as queued pods
 - `references/qualification.md`: qualifying manifests on engenho, and what to do when it lacks a capability
 - `references/crate-map.md`: where each concern lives in the workspace
 - `references/why-engenho.md`: the short case for engenho (testing / simulation / embedding)
