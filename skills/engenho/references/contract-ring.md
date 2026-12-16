@@ -12,7 +12,7 @@ deployment can serve `:2379` and not `:10250`.
 | **kubelet API** | `:10250`, `runtime.kubelet_listen_addr` | logs / pods / exec over `v5.channel.k8s.io` |
 | **CSI** | `<data_dir>/plugins_registry` | registration, node publish, dynamic provisioning — all wired |
 | **CNI** | `/etc/cni/net.d` | config + planning + exec + node status. **Pod-attach NOT wired** (`pending-cni: pod-attach`, needs Linux) |
-| **CRI v1** (client) | `kubelet_backend: cri`, or a runtime class `{backend: cri, endpoint}` | containerd and CRI-O (2026-12-16). Every pod field reaches the runtime, each held by a typed `CriGap`; a reopened gap refuses the backend again. Streamed exec/attach is a typed refusal (no CRI streaming server); usage and readoption too |
+| **CRI v1** (client) | `kubelet_backend: cri`, or a runtime class `{backend: cri, endpoint}` | containerd and CRI-O (2026-12-16). Every pod field reaches the runtime, each held by a typed `CriGap`; a reopened gap refuses the backend again. Streamed exec/attach through the runtime's streaming server, usage, readoption across a restart, and a runtime handler per class (youki). Test: `docs/TESTING-A-RUNTIME.md` |
 
 engenho also SHIPS its own implementations of both plugin contracts —
 `engenho-ipam` (a real CNI IPAM plugin) and `engenho-csi-localpath` (a real

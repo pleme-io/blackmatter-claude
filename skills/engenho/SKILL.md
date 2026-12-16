@@ -137,6 +137,20 @@ the test bed for every live chart and image run (skill `enjulho`).
 
 A local engenho cluster qualifies manifests bound for upstream Kubernetes. A gap it shows is engenho's backlog, never worked around in the consumer, and a pass is a floor, not proof of upstream behaviour: `references/qualification.md`.
 
+## Test a container runtime
+
+A change to a runtime backend, a runtime class or a node's CRI runtimes is
+qualified with engenho's own commands, each printing a verdict (exit 0 pass,
+1 fail, 2 blind) and a JSON receipt:
+
+- `nix run .#cri-conformance -- all --builder plo --node plo`: the VM oracle on
+  containerd and CRI-O, the node's critest results, and a live pod per class.
+- `nix run .#cri-live -- plo <runtime-class>`: one pod on the live engenho in a
+  disposable namespace, its podIP, cleanup proven.
+
+What each layer proves and the known environment limits:
+`engenho/docs/TESTING-A-RUNTIME.md`.
+
 ## Navigating the codebase
 
 Which crate owns which concern (types, apiserver, revoada, teia, store, substrate, controllers, fonte, runtime, control plane, MCP, etcd/CSI/CNI): `references/crate-map.md`. Fast code search: `mcp__codesearch__search_exact` / `semantic_search`, or `cargo test -p <crate>` to verify a change.
