@@ -12,6 +12,7 @@ deployment can serve `:2379` and not `:10250`.
 | **kubelet API** | `:10250`, `runtime.kubelet_listen_addr` | logs / pods / exec over `v5.channel.k8s.io` |
 | **CSI** | `<data_dir>/plugins_registry` | registration, node publish, dynamic provisioning — all wired |
 | **CNI** | `/etc/cni/net.d` | config + planning + exec + node status. **Pod-attach NOT wired** (`pending-cni: pod-attach`, needs Linux) |
+| **CRI v1** (client) | `kubelet_backend: cri`, or a runtime class `{backend: cri, endpoint}` | containerd and CRI-O (2026-12-16). Every pod field reaches the runtime, each held by a typed `CriGap`; a reopened gap refuses the backend again. Streamed exec/attach is a typed refusal (no CRI streaming server); usage and readoption too |
 
 engenho also SHIPS its own implementations of both plugin contracts —
 `engenho-ipam` (a real CNI IPAM plugin) and `engenho-csi-localpath` (a real
@@ -29,8 +30,9 @@ CSI driver). Naturalized, not vendored.
 > | real `etcdctl` | **found a bug** — `db_size: 0` → integer divide by zero in `endpoint status` |
 > | `csi-driver-host-path` v1.15.0 | 3/3 clean |
 > | `containernetworking/plugins` 1.8.0 | **found a bug** — missing `IgnoreUnknown=true` meant engenho could drive NO upstream plugin |
+> | containerd 2.3 + CRI-O 1.36 (`checks.x86_64-linux.cri-vm`, `cri-vm-crio`) | **found two bugs**: CreateContainer without the sandbox config (both runtimes refused every container), and no container log directory (CRI-O's conmon failed) |
 >
-> Two of three. You cannot know which until you run it. Say "the contract is
+> Three of four. You cannot know which until you run it. Say "the contract is
 > implemented", never "proven", until one has.
 >
 > ```bash

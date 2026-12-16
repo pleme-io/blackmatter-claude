@@ -97,7 +97,7 @@ deployment can serve `:2379` and not `:10250`.
 
 > ### ★★ THE RULE: a contract is not implemented until a foreign oracle says so.
 >
-> Our own reference driver and plugin cannot falsify us. Say "the contract is implemented", never "proven", until a foreign oracle has run. The per-contract state, the oracle verdicts (two of three found a bug) and the differential commands: `references/contract-ring.md`.
+> Our own reference driver and plugin cannot falsify us. Say "the contract is implemented", never "proven", until a foreign oracle has run. The per-contract state, the oracle verdicts (three of four found a bug; CRI on containerd and CRI-O is the newest) and the differential commands: `references/contract-ring.md`.
 
 ## ★ "type + backend + no producer" — the recurring defect class
 
