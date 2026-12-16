@@ -990,6 +990,31 @@ in
         default = null;
         description = "URL opened when the ntfy notification is tapped. Null ⇒ none.";
       };
+
+      fallback = mkOption {
+        type = types.nullOr (
+          types.submodule {
+            options = {
+              server = mkOption {
+                type = types.str;
+                description = "The second ntfy server.";
+              };
+              proxy = mkOption {
+                type = types.nullOr types.str;
+                default = null;
+                description = "The relay the fallback route goes through; null sends directly.";
+              };
+              delivery = mkOption {
+                type = types.attrs;
+                default = { };
+                description = "noroshi delivery policy for the fallback route (attempts, backoff_ms, direct_fallback).";
+              };
+            };
+          }
+        );
+        default = null;
+        description = "noroshi ntfy.fallback: a second server that gets a message only after a server in `servers` refused or failed it. Null ⇒ none. Unlike `servers`, it does not carry every message.";
+      };
     };
 
     render = {

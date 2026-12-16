@@ -704,7 +704,18 @@ in
               ;
             topic_file = noroshiCfg.ntfy.topicFile;
           }
-          // lib.optionalAttrs (noroshiCfg.ntfy.click != null) { inherit (noroshiCfg.ntfy) click; };
+          // lib.optionalAttrs (noroshiCfg.ntfy.click != null) { inherit (noroshiCfg.ntfy) click; }
+          // lib.optionalAttrs (noroshiCfg.ntfy.fallback != null) {
+            fallback = {
+              inherit (noroshiCfg.ntfy.fallback) server;
+            }
+            // lib.optionalAttrs (noroshiCfg.ntfy.fallback.proxy != null) {
+              inherit (noroshiCfg.ntfy.fallback) proxy;
+            }
+            // lib.optionalAttrs (noroshiCfg.ntfy.fallback.delivery != { }) {
+              inherit (noroshiCfg.ntfy.fallback) delivery;
+            };
+          };
         }
       );
 
