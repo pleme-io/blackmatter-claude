@@ -139,17 +139,15 @@ A local engenho cluster qualifies manifests bound for upstream Kubernetes. A gap
 
 ## Test a container runtime
 
-A change to a runtime backend, a runtime class or a node's CRI runtimes is
-qualified with engenho's own commands, each printing a verdict (exit 0 pass,
-1 fail, 2 blind) and a JSON receipt:
+A runtime backend, runtime class or node CRI change is qualified by engenho's
+commands; each prints a verdict (exit 0 pass, 1 fail, 2 blind) and a JSON receipt:
 
-- `nix run .#cri-conformance -- all --builder plo --node plo`: the VM oracle on
-  containerd and CRI-O, the node's critest results, and a live pod per class.
-- `nix run .#cri-live -- plo <runtime-class>`: one pod on the live engenho in a
-  disposable namespace, its podIP, cleanup proven.
+- `nix run .#cri-conformance -- all --builder plo --node plo`: VM oracle on
+  containerd and CRI-O, node critest results, a live pod per class.
+- `nix run .#cri-live -- plo <runtime-class>`: one pod in a disposable
+  namespace, its podIP, cleanup proven.
 
-What each layer proves and the known environment limits:
-`engenho/docs/TESTING-A-RUNTIME.md`.
+Layers and limits: `engenho/docs/TESTING-A-RUNTIME.md`.
 
 ## Navigating the codebase
 
