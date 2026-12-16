@@ -130,6 +130,11 @@ that returns success is the failure mode these exist to prevent.
 
 Where Linux hosts are going (the host only boots and runs engenho; the node itself as a release): `references/service-layer.md`.
 
+A node serves backends beside its `kubeletBackend` as typed runtime classes
+(`services.engenho.config.runtime.runtimeClasses`, engenho
+`nix/typed-config.nix`); a pod picks one by `runtimeClassName`. On plo this is
+the test bed for every live chart and image run (skill `enjulho`).
+
 A local engenho cluster qualifies manifests bound for upstream Kubernetes. A gap it shows is engenho's backlog, never worked around in the consumer, and a pass is a floor, not proof of upstream behaviour: `references/qualification.md`.
 
 ## Navigating the codebase
