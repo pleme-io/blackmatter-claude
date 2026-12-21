@@ -25,6 +25,7 @@
   skill-lint,
   guardrailModule,
   zai-coding-plugins,
+  mcpHelpers,
 }:
 {
   lib,
@@ -61,7 +62,7 @@ let
   # ── Helpers ────────────────────────────────────────────────────────────
 
   # Import typed options from separate file
-  claudeOpts = import ./claude-options.nix { inherit lib; };
+  claudeOpts = import ./claude-options.nix { inherit lib mcpHelpers; };
 
   # Conditional attribute helpers (also available via substrate hm-typed-config-helpers.nix)
   optAttr = name: value: optionalAttrs (value != null) { ${name} = value; };
@@ -237,18 +238,17 @@ let
       mcpCfg.madoMcp.enable && (config.blackmatter.components.mado.mcp.serverEntry or { }) != { }
     ) { mado = config.blackmatter.components.mado.mcp.serverEntry; };
 
-  # extraServers carries the typed per-entry `enable` (claude-options
-  # mcpExtraServerOpts). Live entries are emitted WITHOUT the enable key —
-  # the wire shape stays exactly what it was before the seam existed — and
-  # disabled entries leave two traces instead of zero: nothing in the merged
-  # set, and their names on the activation's --prune-server list so the merge
+  # extraServers is the claude-only arm of the ONE entry contract
+  # (substrate mcpServerOpts): resolved through the same mkResolvedServers
+  # the anvil registry uses, so enable filtering, env/envFiles, transport
+  # and wrapper generation behave identically on both paths. Disabled
+  # entries leave two traces instead of zero: nothing in the merged set,
+  # and their names on the activation's --prune-server list so the merge
   # tool removes the stale entry from ~/.claude.json. Without that prune, a
   # disabled server whose command lives outside /nix/store (deliberately,
   # for /run/current-system stability) would survive every activation
   # forever: the stale-entry rules only reach store paths.
-  extraServersLive = mapAttrs (_: s: removeAttrs s [ "enable" ]) (
-    filterAttrs (_: s: s.enable) mcpCfg.extraServers
-  );
+  extraServersLive = mcpHelpers.mkResolvedServers pkgs mcpCfg.extraServers;
   disabledExtraServers = attrNames (filterAttrs (_: s: !s.enable) mcpCfg.extraServers);
 
   mcpServers = anvilServers // serviceMcpServers // extraServersLive;

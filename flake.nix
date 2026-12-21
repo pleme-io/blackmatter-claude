@@ -49,6 +49,14 @@
       description = "Claude Code integration — LSP, MCP servers, skills, guardrails";
       modules.homeManager = import ./module {
         inherit claude-code skill-lint zai-coding-plugins;
+        # The ONE MCP entry contract: substrate's mcpServerOpts + its
+        # resolver. extraServers used to be a freeform wire attrset (then a
+        # freeform+enable duplicate of this very shape) — one concept under
+        # two shapes is the debt this closes. anvil remains the registry;
+        # extraServers is the claude-only escape hatch, but its entries are
+        # the same type and resolve through the same projector, so
+        # `enable = false` means the same thing on both paths.
+        mcpHelpers = import "${substrate}/lib/hm/mcp-helpers.nix" { lib = nixpkgs.lib; };
         guardrailModule = guardrail.homeManagerModules.default;
       };
       modules.darwin = ./module/desktop/darwin.nix;
@@ -178,6 +186,71 @@
                 ./test-bin --test-threads=1
                 touch $out
               '';
+
+          # ── The ONE-entry-contract gate ────────────────────────────────
+          # extraServers must be substrate's mcpServerOpts, resolved by
+          # mkResolvedServers — the same type and projector as anvil's
+          # registry. Two assertions, each locking one direction:
+          #   1. an enabled entry resolves into the wire set and a disabled
+          #      one does not (the configured-off seam);
+          #   2. the old freeform wire shape (`type = "stdio"`) is REFUSED
+          #      at eval — the contract is typed, so a consumer passing the
+          #      pre-unification shape fails the build instead of silently
+          #      merging a key the projector never reads.
+          extra-servers-contract =
+            let
+              mcpHelpers = import "${substrate}/lib/hm/mcp-helpers.nix" { inherit lib; };
+              optsModule = {
+                options.blackmatter.components.claude = import ./module/claude-options.nix {
+                  inherit lib mcpHelpers;
+                };
+              };
+              evalWith =
+                servers:
+                lib.evalModules {
+                  modules = [
+                    optsModule
+                    { blackmatter.components.claude.mcp.extraServers = servers; }
+                  ];
+                };
+              resolved =
+                mcpHelpers.mkResolvedServers pkgs
+                  (evalWith {
+                    live = {
+                      command = "sh";
+                      args = [ "-c" "exit 0" ];
+                    };
+                    dead = {
+                      command = "sh";
+                      enable = false;
+                    };
+                  }).config.blackmatter.components.claude.mcp.extraServers;
+              wireShapeRefused =
+                let
+                  # toJSON forces every entry's merge; attrNames alone is lazy
+                  # and would never trip the unknown-option error.
+                  forced = builtins.tryEval (
+                    builtins.toJSON
+                      (evalWith { bad = { type = "stdio"; command = "sh"; }; }).config.blackmatter.components.claude.mcp.extraServers
+                  );
+                in
+                !forced.success;
+            in
+            pkgs.runCommand "extra-servers-contract" { }
+              (
+                if (builtins.attrNames resolved != [ "live" ]) then
+                  ''
+                    echo "extraServers contract broken: enable filtering lost, resolved = ${toString (builtins.attrNames resolved)}" >&2
+                    exit 1
+                  ''
+                else if !wireShapeRefused then
+                  ''
+                    echo "extraServers contract broken: a freeform wire entry (type = \"stdio\") evaluated instead of being refused" >&2
+                    exit 1
+                  ''
+                else
+                  "touch $out"
+              );
 
           # ── The gate: per-skill STRUCTURE, over the non-baselined set ──
           # Wired 2026-07-27. Before this, skill-lint ran in exactly ONE repo
