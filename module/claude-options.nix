@@ -7,6 +7,30 @@
 { lib, ... }:
 with lib;
 let
+  # ── MCP Extra Server Submodule ──────────────────────────────────────
+  # Freeform wire entry (command/args/env/url, whatever the agent config
+  # accepts) plus the one typed key every entry deserves: `enable`. The
+  # anvil registry has carried this seam since substrate's mcpServerOpts
+  # (filtered by mkResolvedServers); extraServers was a raw attrsOf merged
+  # verbatim, so configuring one off meant deleting its declaration. Same
+  # freeform+typed shape as hookEntryOpts below.
+  mcpExtraServerOpts = { ... }: {
+    freeformType = types.attrs;
+    options = {
+      enable = mkOption {
+        type = types.bool;
+        default = true;
+        description = ''
+          Whether this extra server is registered. false keeps the
+          declaration intact but drops the entry from resolvedServers
+          (and therefore ~/.claude.json) — behaviour is configured off,
+          never deleted. Set on its own attrpath:
+          `extraServers."name".enable = false;`.
+        '';
+      };
+    };
+  };
+
   # ── Hook Entry Submodule ────────────────────────────────────────────
   # Typed hook entry with freeformType for forward compatibility.
   hookEntryOpts = { ... }: {
@@ -838,9 +862,15 @@ in
     };
 
     extraServers = mkOption {
-      type = types.attrs;
+      type = types.attrsOf (types.submodule mcpExtraServerOpts);
       default = { };
-      description = "Additional MCP servers merged on top of anvil-generated and service-level.";
+      description = ''
+        Additional MCP servers merged on top of anvil-generated and
+        service-level. Each entry is a freeform wire entry plus a typed
+        `enable` (default true): `extraServers.<name>.enable = false` keeps
+        the declaration but drops the server from resolvedServers and prunes
+        it from ~/.claude.json on the next activation.
+      '';
     };
 
     resolvedServers = mkOption {

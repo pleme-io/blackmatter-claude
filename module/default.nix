@@ -237,7 +237,21 @@ let
       mcpCfg.madoMcp.enable && (config.blackmatter.components.mado.mcp.serverEntry or { }) != { }
     ) { mado = config.blackmatter.components.mado.mcp.serverEntry; };
 
-  mcpServers = anvilServers // serviceMcpServers // mcpCfg.extraServers;
+  # extraServers carries the typed per-entry `enable` (claude-options
+  # mcpExtraServerOpts). Live entries are emitted WITHOUT the enable key —
+  # the wire shape stays exactly what it was before the seam existed — and
+  # disabled entries leave two traces instead of zero: nothing in the merged
+  # set, and their names on the activation's --prune-server list so the merge
+  # tool removes the stale entry from ~/.claude.json. Without that prune, a
+  # disabled server whose command lives outside /nix/store (deliberately,
+  # for /run/current-system stability) would survive every activation
+  # forever: the stale-entry rules only reach store paths.
+  extraServersLive = mapAttrs (_: s: removeAttrs s [ "enable" ]) (
+    filterAttrs (_: s: s.enable) mcpCfg.extraServers
+  );
+  disabledExtraServers = attrNames (filterAttrs (_: s: !s.enable) mcpCfg.extraServers);
+
+  mcpServers = anvilServers // serviceMcpServers // extraServersLive;
 
   # ── Managed MCP config (deep-merged into ~/.claude.json) ──────────────
 
@@ -509,12 +523,14 @@ in
     })
 
     # MCP servers → deep-merged into ~/.claude.json (user scope)
-    # Uses Rust binary for robust merge + stale path cleanup
-    (mkIf (cfg.enable && hasManagedConfig) {
+    # Uses Rust binary for robust merge + stale path cleanup. Runs when there
+    # is anything to merge OR anything to prune: a config whose every extra
+    # server is disabled still owes ~/.claude.json their removal.
+    (mkIf (cfg.enable && (hasManagedConfig || disabledExtraServers != [ ])) {
       home.activation.claude-mcp-config = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
         run ${configMergeBinary}/bin/claude-config-merge \
           "${managedConfigFile}" \
-          --config "${claudeConfigPath}"
+          --config "${claudeConfigPath}"${concatMapStrings (n: " --prune-server ${escapeShellArg n}") disabledExtraServers}
       '';
     })
 

@@ -9,9 +9,16 @@
 //   - Atomic write (write to .tmp then rename)
 //   - Clear error reporting
 //
-// Usage: claude-config-merge <managed-config.json> [--config <path>]
+// Usage: claude-config-merge <managed-config.json> [--config <path>] [--prune-server <name>]...
 //   managed-config.json: Nix-generated JSON with { mcpServers: { ... } }
 //   --config: path to claude config (default: ~/.claude.json)
+//   --prune-server: remove this server from the config unconditionally.
+//     The typed off-switch for entries whose command is NOT a /nix/store
+//     path (e.g. /run/current-system/sw/bin/ssh): the stale-entry rules
+//     below deliberately never remove those, so a server configured off
+//     (`extraServers.<name>.enable = false`) would otherwise live in the
+//     config forever. Only a name the module explicitly declares disabled
+//     reaches this flag, so a hand-added server is never touched.
 
 use std::collections::BTreeMap;
 use std::fs;
@@ -37,6 +44,25 @@ fn main() {
         });
         PathBuf::from(home).join(".claude.json")
     };
+
+    // Repeated `--prune-server <name>`: servers the module declares but has
+    // configured off. Collected here, applied after the merge (see below).
+    let mut prune_servers: Vec<String> = Vec::new();
+    let mut i = 1;
+    while i < args.len() {
+        if args[i] == "--prune-server" {
+            match args.get(i + 1) {
+                Some(name) => prune_servers.push(name.clone()),
+                None => {
+                    eprintln!("error: --prune-server requires a name argument");
+                    std::process::exit(1);
+                }
+            }
+            i += 2;
+        } else {
+            i += 1;
+        }
+    }
 
     // Read managed config (from nix store)
     let managed_raw = fs::read_to_string(managed_path).unwrap_or_else(|e| {
@@ -64,6 +90,13 @@ fn main() {
 
     // Deep merge: managed wins over existing
     let merged = deep_merge(&existing, &managed);
+
+    // Explicitly disabled servers first: their declarations live in nix with
+    // `enable = false`, so they are absent from the managed set, and the
+    // stale-entry rules below cannot remove them (their commands are outside
+    // the store on purpose). This is the only rule that removes a non-store
+    // server, and it fires only on a name the module named.
+    let merged = prune_named_servers(&merged, &prune_servers);
 
     // Remove MCP servers not in the managed config (prevents stale entries
     // from old nix generations persisting after the module that created them
@@ -152,6 +185,29 @@ fn report_mcp_status(config: &JsonValue) -> bool {
         }
     }
     all_valid
+}
+
+/// Remove exactly the named servers from mcpServers, nothing else. The
+/// complement of a managed entry: the module still DECLARES the server
+/// (behaviour is configured off, never deleted) but its wire entry must not
+/// reach the agent. Scoped to the names passed on argv — never a pattern, so
+/// a hand-added server with a similar name is untouched.
+fn prune_named_servers(config: &JsonValue, names: &[String]) -> JsonValue {
+    if names.is_empty() {
+        return config.clone();
+    }
+    let JsonValue::Object(mut root) = config.clone() else {
+        return config.clone();
+    };
+    if let Some(JsonValue::Object(mut servers)) = root.remove("mcpServers") {
+        for name in names {
+            if servers.remove(name).is_some() {
+                eprintln!("claude-config-merge: removing disabled server '{name}' (configured off)");
+            }
+        }
+        root.insert("mcpServers".to_string(), JsonValue::Object(servers));
+    }
+    JsonValue::Object(root)
 }
 
 fn clean_stale_mcp_servers(config: &JsonValue, managed: &JsonValue) -> JsonValue {
@@ -629,6 +685,53 @@ mod tests {
             Some(JsonValue::Array(xs)) => Some(xs.len()),
             _ => None,
         }
+    }
+
+    #[test]
+    fn a_disabled_non_store_server_named_on_the_prune_list_is_removed() {
+        // /bin/sh exists and is outside the store: every stale-entry rule
+        // spares it. Only the explicit --prune-server name removes it.
+        let mut keep = BTreeMap::new();
+        keep.insert("type".to_string(), JsonValue::Str("stdio".to_string()));
+        keep.insert("command".to_string(), JsonValue::Str("/bin/sh".to_string()));
+        let mut drop = BTreeMap::new();
+        drop.insert("type".to_string(), JsonValue::Str("stdio".to_string()));
+        drop.insert(
+            "command".to_string(),
+            JsonValue::Str("/run/current-system/sw/bin/ssh".to_string()),
+        );
+        let mut servers = BTreeMap::new();
+        servers.insert("mine-kept".to_string(), JsonValue::Object(keep));
+        servers.insert("mado-plo".to_string(), JsonValue::Object(drop));
+        let mut root = BTreeMap::new();
+        root.insert("mcpServers".to_string(), JsonValue::Object(servers));
+        let existing = JsonValue::Object(root);
+
+        let cleaned = prune_named_servers(&existing, &["mado-plo".to_string()]);
+        let JsonValue::Object(out) = &cleaned else { panic!() };
+        let Some(JsonValue::Object(live)) = out.get("mcpServers") else { panic!() };
+        assert!(!live.contains_key("mado-plo"));
+        assert!(live.contains_key("mine-kept"));
+    }
+
+    #[test]
+    fn an_empty_prune_list_removes_nothing() {
+        let mut entry = BTreeMap::new();
+        entry.insert("type".to_string(), JsonValue::Str("stdio".to_string()));
+        entry.insert(
+            "command".to_string(),
+            JsonValue::Str("/run/current-system/sw/bin/ssh".to_string()),
+        );
+        let mut servers = BTreeMap::new();
+        servers.insert("mado-plo".to_string(), JsonValue::Object(entry));
+        let mut root = BTreeMap::new();
+        root.insert("mcpServers".to_string(), JsonValue::Object(servers));
+        let existing = JsonValue::Object(root);
+
+        let cleaned = prune_named_servers(&existing, &[]);
+        let JsonValue::Object(out) = &cleaned else { panic!() };
+        let Some(JsonValue::Object(live)) = out.get("mcpServers") else { panic!() };
+        assert!(live.contains_key("mado-plo"));
     }
 
     #[test]
