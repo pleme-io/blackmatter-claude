@@ -198,8 +198,14 @@ let
   # ── MCP servers from anvil + service-level + extras ────────────────────
   anvilServers = config.blackmatter.components.anvil.generatedServers;
 
-  # Service-level MCP servers (zoekt, codesearch, amimori) still read from services.*
-  serviceMcpServers =
+  # Service-level MCP servers (zoekt, codesearch, amimori, kurage, shinryu,
+  # mado) still read from services.* — but through the ONE projector now:
+  # the gated entries are contract data (services.*.mcp.serverEntry,
+  # mcpServerOpts-shaped since substrate 8298cd0) and mkResolvedServers
+  # resolves them exactly as it resolves anvil's registry and extraServers.
+  # The third spelling — raw wire dicts merged verbatim, no wrappers, no
+  # enable semantics — is gone.
+  serviceMcpServers = mcpHelpers.mkResolvedServers pkgs (
     { }
     // optionalAttrs (mcpCfg.zoektMcp.enable && config.services.zoekt.mcp.serverEntry != { }) {
       zoekt = config.services.zoekt.mcp.serverEntry;
@@ -236,7 +242,7 @@ let
     # that module isn't on the node.
     // optionalAttrs (
       mcpCfg.madoMcp.enable && (config.blackmatter.components.mado.mcp.serverEntry or { }) != { }
-    ) { mado = config.blackmatter.components.mado.mcp.serverEntry; };
+    ) { mado = config.blackmatter.components.mado.mcp.serverEntry; });
 
   # extraServers is the claude-only arm of the ONE entry contract
   # (substrate mcpServerOpts): resolved through the same mkResolvedServers
