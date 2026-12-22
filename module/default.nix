@@ -455,7 +455,14 @@ let
     raw = rawSettingsFile;
     dir = hookRuntimeDir;
     inherit (hookCfg) guardEvents;
-    probe = hookCfg.probe.enable;
+    # The probe runs inside the build sandbox, where only /nix/store exists.
+    # Under hooksBinaryPath = "profile" the commands point at
+    # config.home.profileDirectory — populated by THIS activation, so absent
+    # at render time and refused by the probe (receipt: guardrail-config-gated
+    # '3 hook(s) refused; nothing rendered', 2026-12-22). Store-mode commands
+    # keep the probe; profile-mode existence is guaranteed by home.packages
+    # in the same generation.
+    probe = hookCfg.probe.enable && cfg.hooksBinaryPath == "store";
     runner = hookCfg.package;
   };
   managedSettingsFile =
