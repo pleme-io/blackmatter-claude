@@ -63,6 +63,19 @@ workspaces:
 | `exclude` | no | `[]` | Repo names to skip |
 | `extra_repos` | no | `[]` | Additional repos beyond discovery |
 
+## tend in the inbox: resolve to green
+
+tend reports its own failures as `tend …` lines in the plantao inbox, the alert block shown on every prompt: blocked `flake-update` steps (beat `~/.cache/tend/daemon/flake-update-beat.json`), drift, sprawl and daemon refusals. A tend line is upkeep owed now, never background noise.
+
+| Line says | Resolve with |
+|---|---|
+| a blocked `flake-update` step | rerun the verb it names (`tend flake-update --changed <repo>`); a timeout under disk pressure is the store first (free space above nix `min-free`), then the rerun |
+| a lock commit that does not reproduce | `tend relock <repo>` |
+| drift or sprawl | `tend drift report`, `tend sprawl --verdict <v>`, then the fix each row names |
+| the daemon refused a cycle | `tend_pressure` first: a refusal is usually low disk or fds |
+
+Run it inside the maintenance-juggling loop, in the background beside the real task, until tend reads all green. Receipt 2026-12-22: a pangea-operator flake-update aborted twice on one slow step, nix never moved, and nothing alerted.
+
 ## Status Indicators
 
 | Icon | Meaning |
