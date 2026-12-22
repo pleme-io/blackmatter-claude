@@ -65,10 +65,21 @@ let
   hookCfg = cfg.hookGuard;
   hookRuntimeDir = "${config.home.homeDirectory}/${hookCfg.dir}";
   rustTools = import ./rust-tools.nix { inherit pkgs lib; };
+  # The path every hook command names its binary by. `store` is the
+  # historical pure interpolation; `profile` trades it for a gcrooted
+  # stable path that survives GC between merges (hooksBinaryPath).
+  hookExe =
+    pkg: name:
+    (
+      if cfg.hooksBinaryPath == "profile" then
+        "${config.home.profileDirectory}/bin/${name}"
+      else
+        "${pkg}/bin/${name}"
+    );
   cachedCommand =
     r:
     lib.escapeShellArgs [
-      (lib.getExe hookCfg.package)
+      (hookExe hookCfg.package "claude-hook")
       "cached-text"
       r.file
       "--max-age"
@@ -265,7 +276,8 @@ let
     # that module isn't on the node.
     // optionalAttrs (
       mcpCfg.madoMcp.enable && (config.blackmatter.components.mado.mcp.serverEntry or { }) != { }
-    ) { mado = config.blackmatter.components.mado.mcp.serverEntry; });
+    ) { mado = config.blackmatter.components.mado.mcp.serverEntry; }
+  );
 
   # extraServers is the claude-only arm of the ONE entry contract
   # (substrate mcpServerOpts): resolved through the same mkResolvedServers
@@ -430,7 +442,7 @@ let
   // optionalAttrs themeCfg.statusline.enable {
     statusLine = {
       type = "command";
-      command = "${statuslineBinary}/bin/claude-nord-statusline";
+      command = hookExe statuslineBinary "claude-nord-statusline";
     };
   }
   # Escape hatch
@@ -557,6 +569,18 @@ in
     # Claude Code package installation
     (mkIf cfg.enable { home.packages = [ cfg.package ]; })
 
+    # hooksBinaryPath = "profile": every binary a rendered hook command
+    # names must be IN the profile, or the stable path is a stable 404.
+    # noroshi is added by its own block below; these are the rest.
+    (mkIf (cfg.enable && cfg.hooksBinaryPath == "profile") {
+      home.packages = [
+        guardrailCfg.package
+        skillLintPkg
+        hookCfg.package
+        statuslineBinary
+      ];
+    })
+
     { blackmatter.components.claude.mcp.resolvedServers = mcpServers; }
 
     # Doctrine flow: anvil → claude. Each key in
@@ -609,7 +633,9 @@ in
       home.activation.claude-mcp-config = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
         run ${configMergeBinary}/bin/claude-config-merge \
           "${managedConfigFile}" \
-          --config "${claudeConfigPath}"${concatMapStrings (n: " --prune-server ${escapeShellArg n}") disabledExtraServers}
+          --config "${claudeConfigPath}"${
+            concatMapStrings (n: " --prune-server ${escapeShellArg n}") disabledExtraServers
+          }
       '';
     })
 
@@ -700,7 +726,7 @@ in
           hooks = [
             {
               type = "command";
-              command = "${guardrailCfg.package}/bin/guardrail check";
+              command = hookExe guardrailCfg.package "guardrail" + " check";
             }
           ];
         }
@@ -709,7 +735,7 @@ in
           hooks = [
             {
               type = "command";
-              command = "${guardrailCfg.package}/bin/guardrail search-nudge";
+              command = hookExe guardrailCfg.package "guardrail" + " search-nudge";
             }
           ];
         }
@@ -721,7 +747,7 @@ in
         hooks = [
           {
             type = "command";
-            command = "${guardrailCfg.package}/bin/guardrail input-limit";
+            command = hookExe guardrailCfg.package "guardrail" + " input-limit";
           }
         ];
       };
@@ -751,7 +777,7 @@ in
           hooks = [
             {
               type = "command";
-              command = "${guardrailCfg.package}/bin/guardrail search-advise";
+              command = hookExe guardrailCfg.package "guardrail" + " search-advise";
             }
           ];
         }
@@ -760,7 +786,7 @@ in
           hooks = [
             {
               type = "command";
-              command = "${guardrailCfg.package}/bin/guardrail mint-advise";
+              command = hookExe guardrailCfg.package "guardrail" + " mint-advise";
             }
           ];
         }
@@ -778,7 +804,7 @@ in
             hooks = [
               {
                 type = "command";
-                command = "${guardrailCfg.package}/bin/guardrail hook ${event}";
+                command = hookExe guardrailCfg.package "guardrail" + " hook ${event}";
               }
             ];
           }
@@ -820,11 +846,7 @@ in
         // lib.optionalAttrs (noroshiCfg.ntfy.topicFile != null) {
           ntfy = {
             servers = ntfyServers;
-            inherit (noroshiCfg.ntfy)
-              priorities
-              tags
-              titles
-              ;
+            inherit (noroshiCfg.ntfy) priorities tags titles;
             topic_file = noroshiCfg.ntfy.topicFile;
           }
           // lib.optionalAttrs (noroshiCfg.ntfy.click != null) { inherit (noroshiCfg.ntfy) click; }
@@ -850,7 +872,7 @@ in
           hooks = [
             {
               type = "command";
-              command = "${pkgs.noroshi}/bin/noroshi hook";
+              command = hookExe pkgs.noroshi "noroshi" + " hook";
             }
           ];
         }
@@ -977,7 +999,7 @@ in
         record = [
           {
             type = "command";
-            command = "${skillLintPkg}/bin/skill-lint usage record";
+            command = hookExe skillLintPkg "skill-lint" + " usage record";
           }
         ];
       in
@@ -998,9 +1020,9 @@ in
               hooks = [
                 {
                   type = "command";
-                  command = "${skillLintPkg}/bin/skill-lint usage record${
-                    lib.optionalString (!skillUsageCfg.prompts.enable) " --no-prompts"
-                  }";
+                  command =
+                    hookExe skillLintPkg "skill-lint"
+                    + " usage record${lib.optionalString (!skillUsageCfg.prompts.enable) " --no-prompts"}";
                 }
               ];
             }
@@ -1023,9 +1045,9 @@ in
             run mkdir -p "$(dirname "${claudeSettingsPath}")"
             run ${configMergeBinary}/bin/claude-config-merge \
               "${managedSettingsFile}" \
-              --config "${claudeSettingsPath}"${lib.optionalString (!cfg.pruneStaleHooks) " --keep-stale-hooks"}${
-                lib.optionalString hookCfg.enable " --managed-hook-prefix ${lib.escapeShellArg "${hookRuntimeDir}/"}"
-              }
+              --config "${claudeSettingsPath}"${
+                lib.optionalString (!cfg.pruneStaleHooks) " --keep-stale-hooks"
+              }${lib.optionalString hookCfg.enable " --managed-hook-prefix ${lib.escapeShellArg "${hookRuntimeDir}/"}"}
           '';
     })
 

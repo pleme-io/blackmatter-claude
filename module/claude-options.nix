@@ -4,11 +4,7 @@
 # Extracted from default.nix for clarity and maintainability.
 #
 # Sources: https://docs.anthropic.com/en/docs/claude-code/settings
-{
-  lib,
-  mcpHelpers,
-  ...
-}:
+{ lib, mcpHelpers, ... }:
 with lib;
 let
   # ── Hook Entry Submodule ────────────────────────────────────────────
@@ -532,6 +528,30 @@ in
   # ══════════════════════════════════════════════════════════════════════
   # HOOKS — now with typed submodules
   # ══════════════════════════════════════════════════════════════════════
+
+  # Sibling of `hooks` (which is attrsOf (listOf rule) and cannot carry a
+  # scalar): how rendered hook commands name their binaries. See the
+  # description for the dangling-store-path receipt.
+  hooksBinaryPath = mkOption {
+    type = types.enum [
+      "store"
+      "profile"
+    ];
+    default = "store";
+    description = ''
+      Where the hook commands this module renders point. `store`
+      interpolates the package's /nix/store path: pure, but the deployed
+      ~/.claude/settings.json outlives it, so a GC between merges leaves
+      every hook failing with exit 127 until the next rebuild re-renders
+      (receipts: rust_guardrail-0.1.31 dangling fleet-wide 2026-12-22;
+      the 2026-10-22 clean_stale_hooks note before it — that fix removes
+      the dead entry, this one keeps it alive). `profile` points at
+      config.home.profileDirectory/bin/<name>: a stable path every
+      generation keeps gcrooted, so the rendered command never dangles.
+      The packages the commands name are added to home.packages under
+      `profile`, so the path exists by construction.
+    '';
+  };
 
   hooks = mkOption {
     type = types.attrsOf (types.listOf (types.submodule hookRuleOpts));
