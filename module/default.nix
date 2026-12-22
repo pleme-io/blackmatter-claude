@@ -55,6 +55,26 @@ let
     if noroshiCfg.ntfy.servers != null then noroshiCfg.ntfy.servers else [ noroshiCfg.ntfy.server ];
   skillUsageCfg = cfg.skillUsage;
   inboxCfg = cfg.agentInbox;
+  cachedRows = lib.filterAttrs (_: r: r.enable) cfg.cachedHooks;
+  producerEnabled =
+    name:
+    if isDarwin then
+      config.launchd.agents.${name}.enable or false
+    else
+      config.systemd.user.services ? ${name};
+  cachedCommand =
+    r:
+    lib.escapeShellArgs [
+      "${guardrailCfg.package}/bin/guardrail"
+      "cached-text"
+      r.file
+      "--max-age"
+      (toString r.maxAgeSeconds)
+      "--stale"
+      r.stale
+      "--absent"
+      r.absent
+    ];
   themeCfg = cfg.theme;
 
   inherit (pkgs.stdenv.hostPlatform) isLinux isDarwin;
@@ -583,6 +603,34 @@ in
         bundledFiles // extraFiles;
     })
 
+    (mkIf (cfg.enable && cachedRows != { }) {
+      assertions = lib.mapAttrsToList (name: r: {
+        assertion = r.mode == "live" || producerEnabled r.producer;
+        message = "blackmatter.components.claude.cachedHooks.${name} is cached but its producer `${r.producer}` is not an enabled ${
+          if isDarwin then "launchd agent" else "systemd user service"
+        }: nothing renders ${r.file}. Enable the producer or set mode = \"live\".";
+      }) cachedRows;
+
+      blackmatter.components.claude.hooks = lib.zipAttrsWith (_: lib.concatLists) (
+        lib.mapAttrsToList (
+          _: r:
+          lib.genAttrs r.events (_: [
+            {
+              hooks = [
+                (
+                  {
+                    type = "command";
+                    command = if r.mode == "cached" then cachedCommand r else r.live;
+                  }
+                  // lib.optionalAttrs (r.timeout != null) { inherit (r) timeout; }
+                )
+              ];
+            }
+          ])
+        ) cachedRows
+      );
+    })
+
     # Guardrail → Claude Code hook registrations. guardrail's own module
     # (imported above) owns the option types, ~/.config/guardrail and the
     # validate gate; this block only registers its subcommands.
@@ -772,6 +820,16 @@ in
             inboxCfg.servers
           else
             ntfyServers;
+        row = cfg.cachedHooks.plantao-inbox;
+        renderEnv = lib.optionalAttrs row.enable {
+          PLANTAO_INBOX_RENDER_FILE = row.file;
+          PLANTAO_INBOX_STALE_SECONDS = toString inboxCfg.staleSeconds;
+          PLANTAO_INBOX_DIGEST_HOURS = toString inboxCfg.digestHours;
+          PLANTAO_INBOX_MAX_LINES = toString inboxCfg.maxLines;
+        };
+        caEnv = lib.optionalAttrs inboxCfg.poll.caBundle {
+          SSL_CERT_FILE = "${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt";
+        };
         pollArgs = [
           exe
           "poll"
@@ -780,22 +838,9 @@ in
           (lib.concatStringsSep "," servers)
         ]
         ++ lib.optional (inboxCfg.poll.alertsUrl != null) inboxCfg.poll.alertsUrl;
-        rule = {
-          hooks = [
-            {
-              type = "command";
-              command = lib.concatStringsSep " " [
-                exe
-                "hook"
-                (lib.escapeShellArg state)
-                (toString inboxCfg.staleSeconds)
-                (toString inboxCfg.digestHours)
-                (toString inboxCfg.maxLines)
-              ];
-              timeout = inboxCfg.timeoutSeconds;
-            }
-          ];
-        };
+        events =
+          lib.optional inboxCfg.sessionStart.enable "SessionStart"
+          ++ lib.optional inboxCfg.userPromptSubmit.enable "UserPromptSubmit";
       in
       {
         assertions = [
@@ -805,18 +850,33 @@ in
           }
         ];
 
-        blackmatter.components.claude.hooks = {
-          SessionStart = lib.optional inboxCfg.sessionStart.enable rule;
-          UserPromptSubmit = lib.optional inboxCfg.userPromptSubmit.enable rule;
+        blackmatter.components.claude.cachedHooks.plantao-inbox = {
+          enable = lib.mkDefault (events != [ ]);
+          mode = lib.mkDefault (if inboxCfg.poll.enable then "cached" else "live");
+          events = lib.mkDefault events;
+          file = lib.mkDefault "${dirOf state}/hook.txt";
+          maxAgeSeconds = lib.mkDefault inboxCfg.staleSeconds;
+          stale = lib.mkDefault "plantao: inbox blind (the poller has not rendered for {age})";
+          absent = lib.mkDefault "plantao: inbox blind (no render yet: the poller has not run)";
+          live = lib.mkDefault (
+            lib.concatStringsSep " " [
+              exe
+              "hook"
+              (lib.escapeShellArg state)
+              (toString inboxCfg.staleSeconds)
+              (toString inboxCfg.digestHours)
+              (toString inboxCfg.maxLines)
+            ]
+          );
+          producer = lib.mkDefault "plantao-inbox";
+          timeout = lib.mkDefault inboxCfg.timeoutSeconds;
         };
 
         launchd.agents.plantao-inbox = mkIf (isDarwin && inboxCfg.poll.enable) {
           enable = true;
           config = {
             ProgramArguments = pollArgs;
-            EnvironmentVariables = lib.optionalAttrs inboxCfg.poll.caBundle {
-              SSL_CERT_FILE = "${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt";
-            };
+            EnvironmentVariables = caEnv // renderEnv;
             StartInterval = inboxCfg.poll.intervalSeconds;
             RunAtLoad = true;
             # A health poller at background QoS reads as an outage: under
@@ -834,7 +894,7 @@ in
           Service = {
             Type = "oneshot";
             ExecStart = lib.escapeShellArgs pollArgs;
-            Environment = lib.optional inboxCfg.poll.caBundle "SSL_CERT_FILE=${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt";
+            Environment = lib.mapAttrsToList (k: v: "${k}=${v}") (caEnv // renderEnv);
           };
         };
 

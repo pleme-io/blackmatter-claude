@@ -1098,6 +1098,67 @@ in
     };
   };
 
+  cachedHooks = mkOption {
+    type = types.attrsOf (
+      types.submodule {
+        options = {
+          enable = mkOption {
+            type = types.bool;
+            default = true;
+            description = "Register this row's hook.";
+          };
+          mode = mkOption {
+            type = types.enum [
+              "cached"
+              "live"
+            ];
+            default = "cached";
+            description = "cached: the hook prints `file` through `guardrail cached-text` (a file read, no program start beyond guardrail's). live: the hook runs `live`, the program that computes the text now.";
+          };
+          events = mkOption {
+            type = types.listOf types.str;
+            description = "The Claude Code hook events this row answers.";
+          };
+          file = mkOption {
+            type = types.str;
+            description = "The text the producer renders atomically (temp file, then rename).";
+          };
+          maxAgeSeconds = mkOption {
+            type = types.ints.positive;
+            description = "Past this age the reader prints `stale` above the last text, so a dead producer is named, never silent.";
+          };
+          stale = mkOption {
+            type = types.str;
+            description = "The line printed above a text older than maxAgeSeconds; `{age}` is its age.";
+          };
+          absent = mkOption {
+            type = types.str;
+            description = "The line printed when the file does not exist or cannot be read.";
+          };
+          live = mkOption {
+            type = types.str;
+            description = "The command the hook ran before the row was cached; mode live runs it.";
+          };
+          producer = mkOption {
+            type = types.str;
+            description = "The launchd agent (darwin) or systemd user service (Linux) that renders `file`. A cached row whose producer is not enabled fails evaluation.";
+          };
+          timeout = mkOption {
+            type = types.nullOr types.ints.positive;
+            default = null;
+            description = "Claude Code's kill timeout for the hook, in seconds. Null: Claude Code's default.";
+          };
+        };
+      }
+    );
+    default = { };
+    description = ''
+      Hook texts computed by a producer in the background and read by the hook,
+      so a hook answers in one file read under any load. One row per text; the
+      reader is `guardrail cached-text`, the same for every row.
+    '';
+  };
+
   # ══════════════════════════════════════════════════════════════════════
   # AGENT INBOX — fleet health alerts as session context
   # ══════════════════════════════════════════════════════════════════════
