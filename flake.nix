@@ -100,6 +100,7 @@
         pkgs:
         let
           lib = nixpkgs.lib;
+          rustTools = import ./module/rust-tools.nix { inherit pkgs lib; };
 
           # ── skill-lint BASELINE-DEBT LIST ─────────────────────────────
           # 13 of this repo's 22 skills are missing `metadata.last_verified`.
@@ -173,19 +174,72 @@
                 touch $out
               '';
 
-          claude-config-merge-tests =
-            pkgs.runCommand "claude-config-merge-tests"
-              {
-                nativeBuildInputs = [
-                  pkgs.rustc
-                  pkgs.stdenv.cc
-                ];
-              }
-              ''
-                rustc --edition 2021 --test -o test-bin ${./module/claude-config-merge.rs}
-                ./test-bin --test-threads=1
-                touch $out
-              '';
+          claude-config-merge-tests = rustTools.tests "claude-config-merge";
+
+          claude-hook-tests = rustTools.tests "claude-hook";
+
+          claude-hook-render =
+            let
+              raw = pkgs.writeText "raw.json" (
+                builtins.toJSON {
+                  hooks = {
+                    UserPromptSubmit = [
+                      {
+                        hooks = [
+                          {
+                            type = "command";
+                            command = lib.escapeShellArgs [
+                              (lib.getExe rustTools.claudeHook)
+                              "cached-text"
+                              "/state/hook.txt"
+                              "--max-age"
+                              "300"
+                              "--stale"
+                              "blind {age}"
+                              "--absent"
+                              "blind"
+                            ];
+                          }
+                        ];
+                      }
+                    ];
+                  };
+                }
+              );
+              ok = rustTools.render {
+                inherit raw;
+                dir = "/home/u/.claude/hook-runtime";
+                guardEvents = [ "PreToolUse" ];
+              };
+              skewed = rustTools.render {
+                name = "claude-settings-skewed";
+                raw = pkgs.writeText "skewed.json" (
+                  builtins.toJSON {
+                    hooks.UserPromptSubmit = [
+                      {
+                        hooks = [
+                          {
+                            type = "command";
+                            command = "${lib.getExe rustTools.claudeHook} no-such-subcommand /state/hook.txt";
+                          }
+                        ];
+                      }
+                    ];
+                  }
+                );
+                dir = "/home/u/.claude/hook-runtime";
+                guardEvents = [ ];
+              };
+              refused = pkgs.testers.testBuildFailure skewed;
+            in
+            pkgs.runCommand "claude-hook-render" { } ''
+              grep -q '"/home/u/.claude/hook-runtime/bin/claude-hook run UserPromptSubmit open /home/u/.claude/hook-runtime/store/' ${ok}/settings.json
+              ! grep -q /nix/store/ ${ok}/settings.json
+              test "$(readlink ${ok}/runtime/bin/claude-hook)" = ${lib.getExe rustTools.claudeHook}
+              test -x ${ok}/runtime/store/${baseNameOf rustTools.claudeHook}/bin/claude-hook
+              grep -q "does not support the subcommand \`no-such-subcommand\`" ${refused}/testBuildFailure.log
+              touch $out
+            '';
 
           # ── The ONE-entry-contract gate ────────────────────────────────
           # extraServers must be substrate's mcpServerOpts, resolved by

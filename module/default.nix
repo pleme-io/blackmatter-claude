@@ -62,10 +62,13 @@ let
       config.launchd.agents.${name}.enable or false
     else
       config.systemd.user.services ? ${name};
+  hookCfg = cfg.hookGuard;
+  hookRuntimeDir = "${config.home.homeDirectory}/${hookCfg.dir}";
+  rustTools = import ./rust-tools.nix { inherit pkgs lib; };
   cachedCommand =
     r:
     lib.escapeShellArgs [
-      "${guardrailCfg.package}/bin/guardrail"
+      (lib.getExe hookCfg.package)
       "cached-text"
       r.file
       "--max-age"
@@ -300,18 +303,7 @@ let
   # ── Config merge tool (Rust, zero deps) ─────────────────────────────
   # Deep-merges Nix-managed JSON into user config files and removes
   # stale entries with missing binaries (GC'd nix store paths).
-  configMergeBinary =
-    pkgs.runCommand "claude-config-merge"
-      {
-        nativeBuildInputs = [
-          pkgs.rustc
-          pkgs.stdenv.cc
-        ];
-      }
-      ''
-        mkdir -p $out/bin
-        rustc --edition 2021 -O -o $out/bin/claude-config-merge ${./claude-config-merge.rs}
-      '';
+  configMergeBinary = rustTools.configMerge;
 
   # ── Nord frost statusline (Rust, zero deps) ─────────────────────────
   statuslineBinary =
@@ -445,9 +437,17 @@ let
   // settingsCfg.extraSettings;
 
   hasManagedSettings = managedSettings != { };
-  managedSettingsFile = pkgs.writeText "claude-managed-settings.json" (
-    builtins.toJSON managedSettings
-  );
+  rawSettingsFile = pkgs.writeText "claude-managed-settings.json" (builtins.toJSON managedSettings);
+  renderedSettings = rustTools.render {
+    name = "claude-managed-settings";
+    raw = rawSettingsFile;
+    dir = hookRuntimeDir;
+    inherit (hookCfg) guardEvents;
+    probe = hookCfg.probe.enable;
+    runner = hookCfg.package;
+  };
+  managedSettingsFile =
+    if hookCfg.enable then "${renderedSettings}/settings.json" else rawSettingsFile;
 
   claudeSettingsPath = "${config.home.homeDirectory}/.claude/settings.json";
 
@@ -490,6 +490,59 @@ in
         generation. A hook with a command outside the store is the user's and is
         kept. false keeps every merged hook, the behaviour before 2026-10-22.
       '';
+    };
+
+    hookGuard = {
+      enable = mkOption {
+        type = types.bool;
+        default = true;
+        description = ''
+          Run every command hook through `claude-hook run`, invoked from
+          `dir`. A hook whose program is missing, crashes or exits with a code
+          it did not mean fails open: exit 0 and one stderr line naming the
+          hook and the cause. Only a typed deny (a JSON block or deny decision,
+          or exit 2) from an event in `guardEvents` blocks. Every /nix/store
+          path in a hook command is reached through `dir`, a link swapped by
+          each activation, so settings.json names no store path that can be
+          collected under it. false writes the raw commands, the behaviour
+          before 2026-12-22.
+        '';
+      };
+
+      package = mkOption {
+        type = types.package;
+        default = rustTools.claudeHook;
+        defaultText = literalExpression "the claude-hook binary built from module/claude-hook.rs";
+        description = "The hook runner: `run`, `cached-text` and `render`.";
+      };
+
+      dir = mkOption {
+        type = types.str;
+        default = ".claude/hook-runtime";
+        description = "Home-relative link to this generation's hook runtime: bin/claude-hook and store/<name> for every store path a hook names.";
+      };
+
+      guardEvents = mkOption {
+        type = types.listOf types.str;
+        default = [
+          "PreToolUse"
+          "PermissionRequest"
+          "PostToolUse"
+          "Stop"
+          "SubagentStop"
+        ];
+        description = "Events whose hooks may block. A hook on any other event (UserPromptSubmit, SessionStart, Notification, ...) never blocks: a deny from it fails open.";
+      };
+
+      probe.enable = mkOption {
+        type = types.bool;
+        default = true;
+        description = ''
+          At build time, refuse a hook whose program is missing from the
+          closure or does not answer `<program> <subcommand> --help` with exit
+          0, so a version skew fails the build, not the session.
+        '';
+      };
     };
 
     # All typed options imported from claude-options.nix
@@ -959,13 +1012,21 @@ in
     # Settings → deep-merged into ~/.claude/settings.json
     # Consolidates all settings: core, permissions, hooks, sandbox,
     # attribution, statusline, and extraSettings into a single merge.
+    (mkIf (cfg.enable && hasManagedSettings && hookCfg.enable) {
+      home.file.${hookCfg.dir}.source = "${renderedSettings}/runtime";
+    })
+
     (mkIf (cfg.enable && hasManagedSettings) {
-      home.activation.claude-settings-config = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-        run mkdir -p "$(dirname "${claudeSettingsPath}")"
-        run ${configMergeBinary}/bin/claude-config-merge \
-          "${managedSettingsFile}" \
-          --config "${claudeSettingsPath}"${lib.optionalString (!cfg.pruneStaleHooks) " --keep-stale-hooks"}
-      '';
+      home.activation.claude-settings-config =
+        lib.hm.dag.entryAfter ([ "writeBoundary" ] ++ lib.optional hookCfg.enable "linkGeneration")
+          ''
+            run mkdir -p "$(dirname "${claudeSettingsPath}")"
+            run ${configMergeBinary}/bin/claude-config-merge \
+              "${managedSettingsFile}" \
+              --config "${claudeSettingsPath}"${lib.optionalString (!cfg.pruneStaleHooks) " --keep-stale-hooks"}${
+                lib.optionalString hookCfg.enable " --managed-hook-prefix ${lib.escapeShellArg "${hookRuntimeDir}/"}"
+              }
+          '';
     })
 
     # Keybindings → ~/.claude/keybindings.json

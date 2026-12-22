@@ -1113,7 +1113,7 @@ in
               "live"
             ];
             default = "cached";
-            description = "cached: the hook prints `file` through `guardrail cached-text` (a file read, no program start beyond guardrail's). live: the hook runs `live`, the program that computes the text now.";
+            description = "cached: the hook prints `file` through `claude-hook cached-text` (hookGuard.package: a file read, independent of the guardrail). live: the hook runs `live`, the program that computes the text now.";
           };
           events = mkOption {
             type = types.listOf types.str;
@@ -1155,7 +1155,7 @@ in
     description = ''
       Hook texts computed by a producer in the background and read by the hook,
       so a hook answers in one file read under any load. One row per text; the
-      reader is `guardrail cached-text`, the same for every row.
+      reader is `claude-hook cached-text`, the same for every row.
     '';
   };
 

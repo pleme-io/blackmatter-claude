@@ -48,9 +48,19 @@ fn main() {
     // Repeated `--prune-server <name>`: servers the module declares but has
     // configured off. Collected here, applied after the merge (see below).
     let mut prune_servers: Vec<String> = Vec::new();
+    let mut managed_hook_prefixes: Vec<String> = vec!["/nix/store/".to_string()];
     let mut i = 1;
     while i < args.len() {
-        if args[i] == "--prune-server" {
+        if args[i] == "--managed-hook-prefix" {
+            match args.get(i + 1) {
+                Some(prefix) => managed_hook_prefixes.push(prefix.clone()),
+                None => {
+                    eprintln!("error: --managed-hook-prefix requires a path argument");
+                    std::process::exit(1);
+                }
+            }
+            i += 2;
+        } else if args[i] == "--prune-server" {
             match args.get(i + 1) {
                 Some(name) => prune_servers.push(name.clone()),
                 None => {
@@ -105,7 +115,7 @@ fn main() {
     let cleaned = if args.iter().any(|a| a == "--keep-stale-hooks") {
         cleaned
     } else {
-        clean_stale_hooks(&cleaned, &managed)
+        clean_stale_hooks(&cleaned, &managed, &managed_hook_prefixes)
     };
 
     // Report and validate
@@ -290,7 +300,7 @@ fn hook_commands(entry: &JsonValue) -> Vec<String> {
 // whose commands all live in /nix/store and none of which the managed config
 // declares is removed; an entry with any command outside the store is the
 // user's and is kept.
-fn clean_stale_hooks(config: &JsonValue, managed: &JsonValue) -> JsonValue {
+fn clean_stale_hooks(config: &JsonValue, managed: &JsonValue, managed_prefixes: &[String]) -> JsonValue {
     let JsonValue::Object(mut root) = config.clone() else {
         return config.clone();
     };
@@ -319,7 +329,8 @@ fn clean_stale_hooks(config: &JsonValue, managed: &JsonValue) -> JsonValue {
                             let cmds = hook_commands(e);
                             let stale = !cmds.is_empty()
                                 && cmds.iter().all(|c| {
-                                    c.starts_with("/nix/store/") && !managed_commands.contains(c)
+                                    managed_prefixes.iter().any(|p| c.starts_with(p.as_str()))
+                                        && !managed_commands.contains(c)
                                 });
                             if stale {
                                 eprintln!(
@@ -389,17 +400,8 @@ fn is_executable_file(path: &Path) -> bool {
     }
 }
 
-// ── Minimal JSON parser + formatter (zero deps) ──────────────────────────
-
-#[derive(Debug, Clone, PartialEq)]
-enum JsonValue {
-    Null,
-    Bool(bool),
-    Num(String), // preserve original representation
-    Str(String),
-    Array(Vec<JsonValue>),
-    Object(BTreeMap<String, JsonValue>),
-}
+mod json;
+use json::*;
 
 fn deep_merge(base: &JsonValue, overlay: &JsonValue) -> JsonValue {
     match (base, overlay) {
@@ -417,208 +419,6 @@ fn deep_merge(base: &JsonValue, overlay: &JsonValue) -> JsonValue {
         }
         // overlay wins for non-object types
         (_, overlay) => overlay.clone(),
-    }
-}
-
-fn parse_json(input: &str) -> Option<JsonValue> {
-    let trimmed = input.trim();
-    let (val, _) = parse_value(trimmed)?;
-    Some(val)
-}
-
-fn parse_value(s: &str) -> Option<(JsonValue, &str)> {
-    let s = s.trim_start();
-    if s.is_empty() {
-        return None;
-    }
-    match s.as_bytes()[0] {
-        b'"' => parse_string(s).map(|(v, r)| (JsonValue::Str(v), r)),
-        b'{' => parse_object(s),
-        b'[' => parse_array(s),
-        b't' | b'f' => parse_bool(s),
-        b'n' => parse_null(s),
-        _ => parse_number(s),
-    }
-}
-
-fn parse_string(s: &str) -> Option<(String, &str)> {
-    if !s.starts_with('"') {
-        return None;
-    }
-    let s = &s[1..];
-    let mut result = String::new();
-    let mut chars = s.chars();
-    loop {
-        match chars.next()? {
-            '"' => {
-                let rest = chars.as_str();
-                return Some((result, rest));
-            }
-            '\\' => match chars.next()? {
-                '"' => result.push('"'),
-                '\\' => result.push('\\'),
-                '/' => result.push('/'),
-                'b' => result.push('\u{0008}'),
-                'f' => result.push('\u{000c}'),
-                'n' => result.push('\n'),
-                'r' => result.push('\r'),
-                't' => result.push('\t'),
-                'u' => {
-                    let hex: String = chars.by_ref().take(4).collect();
-                    if hex.len() != 4 {
-                        return None;
-                    }
-                    let cp = u32::from_str_radix(&hex, 16).ok()?;
-                    if let Some(c) = char::from_u32(cp) {
-                        result.push(c);
-                    } else {
-                        // surrogate pair — just emit replacement
-                        result.push('\u{FFFD}');
-                    }
-                }
-                _ => return None,
-            },
-            c => result.push(c),
-        }
-    }
-}
-
-fn parse_object(s: &str) -> Option<(JsonValue, &str)> {
-    let s = s.strip_prefix('{')?.trim_start();
-    if let Some(rest) = s.strip_prefix('}') {
-        return Some((JsonValue::Object(BTreeMap::new()), rest));
-    }
-    let mut map = BTreeMap::new();
-    let mut s = s;
-    loop {
-        s = s.trim_start();
-        let (key, rest) = parse_string(s)?;
-        s = rest.trim_start().strip_prefix(':')?;
-        let (val, rest) = parse_value(s)?;
-        map.insert(key, val);
-        s = rest.trim_start();
-        if let Some(rest) = s.strip_prefix('}') {
-            return Some((JsonValue::Object(map), rest));
-        }
-        s = s.strip_prefix(',')?;
-    }
-}
-
-fn parse_array(s: &str) -> Option<(JsonValue, &str)> {
-    let s = s.strip_prefix('[')?.trim_start();
-    if let Some(rest) = s.strip_prefix(']') {
-        return Some((JsonValue::Array(vec![]), rest));
-    }
-    let mut arr = Vec::new();
-    let mut s = s;
-    loop {
-        let (val, rest) = parse_value(s)?;
-        arr.push(val);
-        s = rest.trim_start();
-        if let Some(rest) = s.strip_prefix(']') {
-            return Some((JsonValue::Array(arr), rest));
-        }
-        s = s.strip_prefix(',')?;
-    }
-}
-
-fn parse_bool(s: &str) -> Option<(JsonValue, &str)> {
-    if let Some(rest) = s.strip_prefix("true") {
-        Some((JsonValue::Bool(true), rest))
-    } else if let Some(rest) = s.strip_prefix("false") {
-        Some((JsonValue::Bool(false), rest))
-    } else {
-        None
-    }
-}
-
-fn parse_null(s: &str) -> Option<(JsonValue, &str)> {
-    s.strip_prefix("null").map(|rest| (JsonValue::Null, rest))
-}
-
-fn parse_number(s: &str) -> Option<(JsonValue, &str)> {
-    let end = s
-        .find(|c: char| !c.is_ascii_digit() && c != '.' && c != '-' && c != '+' && c != 'e' && c != 'E')
-        .unwrap_or(s.len());
-    if end == 0 {
-        return None;
-    }
-    Some((JsonValue::Num(s[..end].to_string()), &s[end..]))
-}
-
-fn format_json(val: &JsonValue) -> String {
-    let mut out = String::new();
-    format_value(val, &mut out, 0);
-    out.push('\n');
-    out
-}
-
-fn format_value(val: &JsonValue, out: &mut String, indent: usize) {
-    match val {
-        JsonValue::Null => out.push_str("null"),
-        JsonValue::Bool(b) => out.push_str(if *b { "true" } else { "false" }),
-        JsonValue::Num(n) => out.push_str(n),
-        JsonValue::Str(s) => {
-            out.push('"');
-            for c in s.chars() {
-                match c {
-                    '"' => out.push_str("\\\""),
-                    '\\' => out.push_str("\\\\"),
-                    '\n' => out.push_str("\\n"),
-                    '\r' => out.push_str("\\r"),
-                    '\t' => out.push_str("\\t"),
-                    c if c < '\x20' => {
-                        out.push_str(&format!("\\u{:04x}", c as u32));
-                    }
-                    c => out.push(c),
-                }
-            }
-            out.push('"');
-        }
-        JsonValue::Array(arr) => {
-            if arr.is_empty() {
-                out.push_str("[]");
-                return;
-            }
-            out.push_str("[\n");
-            for (i, v) in arr.iter().enumerate() {
-                push_indent(out, indent + 1);
-                format_value(v, out, indent + 1);
-                if i + 1 < arr.len() {
-                    out.push(',');
-                }
-                out.push('\n');
-            }
-            push_indent(out, indent);
-            out.push(']');
-        }
-        JsonValue::Object(map) => {
-            if map.is_empty() {
-                out.push_str("{}");
-                return;
-            }
-            out.push_str("{\n");
-            let len = map.len();
-            for (i, (k, v)) in map.iter().enumerate() {
-                push_indent(out, indent + 1);
-                out.push('"');
-                out.push_str(k);
-                out.push_str("\": ");
-                format_value(v, out, indent + 1);
-                if i + 1 < len {
-                    out.push(',');
-                }
-                out.push('\n');
-            }
-            push_indent(out, indent);
-            out.push('}');
-        }
-    }
-}
-
-fn push_indent(out: &mut String, level: usize) {
-    for _ in 0..level {
-        out.push_str("  ");
     }
 }
 
@@ -743,7 +543,7 @@ mod tests {
             ("PreToolUse", vec![hook_entry(live)]),
         ]);
         let managed = with_hooks(&[("PreToolUse", vec![hook_entry(live)])]);
-        let cleaned = clean_stale_hooks(&deep_merge(&existing, &managed), &managed);
+        let cleaned = clean_stale_hooks(&deep_merge(&existing, &managed), &managed, &store());
         assert_eq!(event_len(&cleaned, "SessionStart"), None);
         assert_eq!(event_len(&cleaned, "PreToolUse"), Some(1));
     }
@@ -753,7 +553,7 @@ mod tests {
         let mine = "/usr/local/bin/my-hook";
         let existing = with_hooks(&[("Stop", vec![hook_entry(mine)])]);
         let managed = with_hooks(&[]);
-        let cleaned = clean_stale_hooks(&deep_merge(&existing, &managed), &managed);
+        let cleaned = clean_stale_hooks(&deep_merge(&existing, &managed), &managed, &store());
         assert_eq!(event_len(&cleaned, "Stop"), Some(1));
     }
 
@@ -763,8 +563,28 @@ mod tests {
         let new = "/nix/store/bbbb-tool-2/bin/tool hook Stop";
         let existing = with_hooks(&[("Stop", vec![hook_entry(old), hook_entry(new)])]);
         let managed = with_hooks(&[("Stop", vec![hook_entry(new)])]);
-        let cleaned = clean_stale_hooks(&existing, &managed);
+        let cleaned = clean_stale_hooks(&existing, &managed, &store());
         assert_eq!(event_len(&cleaned, "Stop"), Some(1));
+    }
+
+    fn store() -> Vec<String> {
+        vec!["/nix/store/".to_string()]
+    }
+
+    #[test]
+    fn a_runtime_hook_the_managed_config_no_longer_declares_is_removed() {
+        let runtime = "/home/u/.claude/hook-runtime";
+        let stale = format!("{runtime}/bin/claude-hook run Stop open {runtime}/store/aaaa-tool-1/bin/tool hook");
+        let live = format!("{runtime}/bin/claude-hook run Stop open {runtime}/store/bbbb-tool-2/bin/tool hook");
+        let mine = "/usr/local/bin/my-hook";
+        let existing = with_hooks(&[(
+            "Stop",
+            vec![hook_entry(&stale), hook_entry(&live), hook_entry(mine)],
+        )]);
+        let managed = with_hooks(&[("Stop", vec![hook_entry(&live)])]);
+        let prefixes = vec!["/nix/store/".to_string(), "/home/u/.claude/hook-runtime/".to_string()];
+        assert_eq!(event_len(&clean_stale_hooks(&existing, &managed, &store()), "Stop"), Some(3));
+        assert_eq!(event_len(&clean_stale_hooks(&existing, &managed, &prefixes), "Stop"), Some(2));
     }
 
     #[test]
