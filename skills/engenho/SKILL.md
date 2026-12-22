@@ -3,7 +3,7 @@ name: engenho
 description: "Operate engenho, the Rust Kubernetes runtime (ctl, MCP)"
 allowed-tools: Bash, Read, Glob, Grep, mcp__engenho__cluster_status, mcp__engenho__cluster_config, mcp__engenho__cluster_kubeconfig, mcp__engenho__cluster_snapshot_meta, mcp__engenho__cluster_pods, mcp__engenho__cluster_resource_list, mcp__engenho__cluster_resource_get, mcp__engenho__control_hello_show, mcp__engenho__control_runtime_show, mcp__engenho__control_boot_show, mcp__engenho__control_boot_attempts, mcp__engenho__control_init_show, mcp__engenho__control_config_show, mcp__engenho__control_config_leaves, mcp__engenho__control_config_get, mcp__engenho__control_config_overrides, mcp__engenho__control_config_drift, mcp__engenho__control_children_list, mcp__engenho__control_children_get, mcp__engenho__control_pki_show, mcp__engenho__control_store_show, mcp__engenho__control_kubeconfigs_list, mcp__engenho__control_events_list, mcp__engenho__control_logs_list, mcp__engenho__control_audit_list, mcp__engenho__control_control_show
 metadata:
-  version: "0.2.3"
+  version: "0.2.4"
   last_verified: "2026-12-16"
   domain_keywords:
     - "engenho"
@@ -53,11 +53,7 @@ Kubernetes (and Nomad, and PureRaft) distribution. One design, three axes:
 > a rebuild, so a running daemon can be several releases behind the repo — check
 > before drawing conclusions from live behaviour. This is the recurring trap.
 >
-> **Read [`docs/WHY-ENGENHO.md`](https://github.com/pleme-io/engenho/blob/main/docs/WHY-ENGENHO.md) before any
-> strategic conversation about engenho.** It carries the researched case for
-> what engenho is FOR — orchestrators are not architecturally special, the moat
-> is accumulated convention, and the payoff is testing / simulation / embedding
-> — with each claim measured or sourced.
+> Before any strategic conversation about engenho, read `docs/WHY-ENGENHO.md` (pointer in `references/status-2026-08-30.md`).
 
 ## Authoritative docs (read these first)
 
@@ -74,16 +70,7 @@ itself — nothing about it is a Kubernetes object. Spec:
 
 Every resource and verb (`runtime`, `boot`, `init`/`pki`/`store`, `config` and its leaf classes, `children`, `events`/`logs`/`audit`, the destructive `reinit`, `--remote`): `references/control-plane.md`.
 
-Authority is the kernel's (socket peer uid; group members get `groupTier`) or
-the pin's tier, capped by `--ceiling`. Exit codes: 0 answered, 2 usage, 3
-refused (the reason and what would be accepted are printed), 4 blind — conclude
-nothing — 5 confirmation aborted. Store-touching re-inits need the runtime
-stopped (`runtime stop`) in the epoch the confirmation was prepared in.
-
-**Agents:** the engenho MCP generates one `control_<resource>_<verb>` tool per
-operation from the same catalog. Observe tier only unless the server was
-launched with `--allow-mutate`; destructive operations are never tools. The
-daemon caps every call at that tier and audits it as `agent`.
+Read `references/control-plane.md` before reading an exit code or calling a mutating verb: authority tiers, exit codes 0/2/3/4/5, the agent tier.
 
 ## Reading live cluster state, and the kikai lifecycle
 
@@ -105,8 +92,7 @@ deployment can serve `:2379` and not `:10250`.
 all exist; nothing constructs it. Every symbol resolves, every test passes, and
 the capability is absent. `grep` cannot find it.
 
-Detection: `grep -rn '<Trait>' --include=*.rs . | grep -v '<defining file>' |
-grep -v '/tests/'` → zero non-test hits.
+Read `references/no-producer-defect.md` for the detection grep before adding a trait.
 
 **Rule: any new vocabulary ships its producer in the SAME commit.**
 
@@ -114,40 +100,17 @@ A near-miss trait naming your use case in its own header is not evidence it fits
 
 ## ★ Platform gaps are TYPED, never faked
 
-darwin cannot host a network namespace or a Linux mount. Those are facts about
-the world, so they get types rather than stubs — and nothing else in the
-cluster distinguishes a computed result from a real one, because the pod gets
-an address either way and `kubectl` shows it either way.
-
-| type | meaning |
-|---|---|
-| `DatapathInstall::{Computed,Installed}` | kube-proxy rules computed vs. installed in a kernel |
-| `PolicyDatapath::{Computed,Installed}` | NetworkPolicy tracked vs. actually filtering |
-| `CniInstall::{Planned,Invoked}` | chain planned vs. plugins executed (published as `engenho.io/cni-install`) |
-
-When adding a capability that cannot work on the host, copy this shape. A stub
-that returns success is the failure mode these exist to prevent.
+A capability the host cannot run gets a type (`Computed` vs `Installed`), never a stub that returns success. Read [references/platform-gaps.md](references/platform-gaps.md) before adding one: the three existing types to copy.
 
 Where Linux hosts are going (the host only boots and runs engenho; the node itself as a release): `references/service-layer.md`.
 
-A node serves backends beside its `kubeletBackend` as typed runtime classes
-(`services.engenho.config.runtime.runtimeClasses`, engenho
-`nix/typed-config.nix`); a pod picks one by `runtimeClassName`. On plo this is
-the test bed for every live chart and image run (skill `enjulho`).
+Read [references/runtime-tests.md](references/runtime-tests.md) §Runtime classes before adding a runtime class to a node.
 
 A local engenho cluster qualifies manifests bound for upstream Kubernetes. A gap it shows is engenho's backlog, never worked around in the consumer, and a pass is a floor, not proof of upstream behaviour: `references/qualification.md`.
 
 ## Test a container runtime
 
-A runtime backend, runtime class or node CRI change is qualified by engenho's
-commands; each prints a verdict (exit 0 pass, 1 fail, 2 blind) and a JSON receipt:
-
-- `nix run .#cri-conformance -- all --builder plo --node plo`: VM oracle (containerd,
-  CRI-O), node critest, a live pod per class.
-- `nix run .#cri-live -- plo <runtime-class>`: one pod, throwaway
-  namespace, podIP, cleanup proven.
-
-Limits: `engenho/docs/TESTING-A-RUNTIME.md`.
+Read [references/runtime-tests.md](references/runtime-tests.md) before a runtime backend, runtime class or node CRI change: the `cri-conformance` and `cri-live` commands and their verdicts.
 
 ## Navigating the codebase
 
@@ -165,18 +128,9 @@ Which crate owns which concern (types, apiserver, revoada, teia, store, substrat
 - **Ship the producer with the vocabulary** — see the defect class above. A
    trait with backends and no caller is the most common way a capability is
    absent while every test is green.
-- **A detached task must NOT hold `Arc<StoreMesh>`** — it keeps the Raft log
-   and fjall handles alive for the process lifetime, so shutdown can never
-   reclaim the store. Hit twice (the :10250 and :2379 listeners); both now hold
-   a `Weak` and there is a regression test.
+- **A detached task holds a `Weak`, never `Arc<StoreMesh>`; security follows kakoi** — read [references/rules.md](references/rules.md) before a detached task or a pod-security change.
 - **Tatara/shigoto/shikumi, not bespoke** — daemon supervision, work graphs, and
    config go through the substrate primitives; shell beyond 3-line glue → tatara-script.
-- **Security follows kakoi** — a pod is secure by what it does not say,
-   and its enclosure renders blue's `access` capabilities. A policy decision goes in
-   `engenho-kubelet/blue/kakoi/kakoi.b` under an empty posture, never in Rust. Every
-   process path enters through kakoi. A field the node cannot honour refuses that one
-   pod, never silently. Each control is configured off, never deleted. What holds
-   today and the open roots: `docs/SECURITY.md`.
 
 ## References
 
@@ -190,5 +144,8 @@ Which crate owns which concern (types, apiserver, revoada, teia, store, substrat
 - `references/service-layer.md`: engenho as a Linux node's whole service layer, the node as a release, heavy work as queued pods
 - `references/qualification.md`: qualifying manifests on engenho, and what to do when it lacks a capability
 - `references/crate-map.md`: where each concern lives in the workspace
+- `references/platform-gaps.md`: the typed platform-gap shapes (`Computed`/`Installed`, `Planned`/`Invoked`)
+- `references/runtime-tests.md`: the container-runtime qualification commands
+- `references/rules.md`: the `Arc<StoreMesh>` and kakoi rules in full
 - `references/why-engenho.md`: the short case for engenho (testing / simulation / embedding)
 - `references/common-tasks.md`: how to do the common tasks: daemon health and boot, cluster state, OCI pods on a darwin native host, ClosureUntrusted pods, kikai up/down, state machines, why engenho, a new typescape primitive; and how this skill deploys

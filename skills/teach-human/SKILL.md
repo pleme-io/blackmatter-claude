@@ -3,7 +3,7 @@ name: teach-human
 description: "Teach a topic core-first, one rung per turn"
 allowed-tools: Read, Grep, Glob, Bash, WebSearch, WebFetch
 metadata:
-  version: "1.0.1"
+  version: "1.0.2"
   last_verified: "2026-06-30"
   domain_keywords:
     - "teach"
@@ -184,56 +184,11 @@ Re-vet after re-teaching. A rung is not done until a check passes.
 
 ## Anti-patterns
 
-- **Dumping the whole ladder as prose in one turn.** That is a reference doc, not
-  teaching; the learner cannot self-detect their gaps.
-- **Ascending without vetting.** The cardinal sin. "I explained it well" is not
-  evidence the learner got it.
-- **Leading / yes-no checks.** "That makes sense, right?" tests agreeableness.
-- **Top-down teaching.** Starting from the complex, interesting result and
-  back-filling. Violates CORE-FIRST; the learner has nothing to stand on.
-- **Caveat-first.** Front-loading exceptions onto a foundational rung. Caveats
-  are higher rungs.
-- **Analogy soup.** A new metaphor every rung. Pick one model and carry it up.
-- **Grading politely.** If it missed, say it missed and re-teach. False "got-it"
-  compounds.
+Read [references/anti-patterns.md](references/anti-patterns.md) before the first rung: the seven ways a climb fails (dumping, ascending unvetted, leading checks, top-down, caveat-first, analogy soup, polite grading).
 
 ## Worked example — a secrets-gateway HA climb
 
-A real ladder produced under this skill (topic: "is this secrets gateway HA?").
-
-Ladder (shown to the learner first):
-
-```
-1. HA is a state-location problem            (master lens)
-2. Three kinds of state, three places it lives
-3. The gateway's anatomy — which plane holds which state
-4. Statelessness by externalization
-5. The cache plane — evictable state, single vs HA Redis
-6. Coordination & leadership — one brain, no split-brain
-7. The session taxonomy — what "losing a session" means
-8. The one irreducible secret — the customer fragment
-9. Multi-region failure domains
-10. The SaaS backend — global reads, pinned writes
-11. Synthesis — full model + decision framework
-```
-
-Rung 1 taught: core concept *"HA is not 'keep the box up'; it is 'the correct
-answer survives the box dying', which is decided entirely by where the state
-lives."* Model installed: **state is water; components are pipes or buckets;** HA
-= no bucket is the only home of its water. Reused on every higher rung.
-
-Rung 1 vet (the three checks actually posed):
-1. Restate: "a stateless component — what is it in the water model, where is its
-   water?"
-2. Apply: "a node dies — name the three fates of the state it held, and which one
-   HA guarantees."
-3. Derive: "why is 'keep the box up' the wrong definition?"
-
-Only on clean answers did the climb proceed to rung 2 (splitting "state" into
-durable records / live sessions / caches — which is exactly the distinction that
-later makes rung 7's session taxonomy fall out for free). Each higher rung was an
-application of "where does this state live, and is it reachable/rebuildable under
-the failure I care about" — i.e. rung 1, reused.
+Read [references/worked-example.md](references/worked-example.md) when building a first ladder: an 11-rung ladder, rung 1 taught with one carried model, and the three checks posed.
 
 Full method rationale + the rung template + rubric detail live in
 [`docs/LADDER-METHOD.md`](./docs/LADDER-METHOD.md).

@@ -3,7 +3,7 @@ name: dream
 description: "Flush agent memory into git until it is 0 bytes"
 allowed-tools: Read, Write, Edit, Glob, Grep, Bash
 metadata:
-  version: "2.0.1"
+  version: "2.0.2"
   last_verified: "2026-10-01"
   domain_keywords:
     - "memory consolidation"
@@ -86,23 +86,7 @@ run it; a dream that leaves the gate red is not done.
 
 Then, for the memory corpus itself, four numbers decide the pass:
 
-```bash
-M=~/.claude/projects/<project>/memory
-python3 - <<'PY'
-import os,re
-M=os.path.expanduser("~/.claude/projects/<project>/memory")
-PAT=r'\(([A-Za-z0-9_.-]+)\.md\)'          # hyphens and dots, NOT [a-z0-9_]+
-have={f[:-3] for f in os.listdir(M) if f.endswith(".md")}
-idx=set()
-for f in ("MEMORY.md","INDEX-FULL.md"):
-    p=os.path.join(M,f)
-    if not os.path.exists(p): continue
-    s=open(p).read(); links=set(re.findall(PAT,s)); idx|=links
-    print(f"{f}: {len(s.encode())} bytes, {len(links)} links, {len(links-have)} DEAD")
-mem={f[:-3] for f in os.listdir(M) if f.endswith(".md") and f not in ("MEMORY.md","INDEX-FULL.md")}
-print(f"memories {len(mem)} | reachable {len(mem&idx)} | UNREACHABLE {len(mem-idx)}")
-PY
-```
+Read [references/measure.md](references/measure.md) to measure them: the script that counts index bytes, links, dead links and unreachable memories.
 
 | number | what it means |
 |---|---|
@@ -111,10 +95,7 @@ PY
 | dead links | index entries pointing at files that no longer exist |
 | corpus size | the denominator for every other claim |
 
-**Receipt, 2026-09-17:** 515 files / 2.77 MB, **253 unreachable (49%)** — and the
-unreachable half was the *larger* one at 1.55 MB. Index headroom: 37 bytes. Zero
-dead links, every file well-formed, each memory correct the day it was written.
-Nothing was broken. It had simply never been consolidated.
+The 2026-09-17 receipt (49% unreachable, nothing broken) is in [references/measure.md](references/measure.md).
 
 ## The four verdicts
 
@@ -174,27 +155,7 @@ session.
 which cost routing to **101 memories**. A 2-byte repair. Check the index's own
 links before anything else.
 
-**4. Renaming files to shorten the index is a trap.** It looks like free bytes.
-Measured: renaming 262 files would have broken **184 of the overflow index's 285
-links** — destroying routing to 184 memories while repairing 101. Prefer dropping
-labels that merely restate their filename; the filename is already a description.
-
-**5. Your link regex needs hyphens and dots.** `[a-z0-9_]+` silently misses
-`project_fleet_build_breakage_2026-05-27.md`, so a hyphenated memory reads as
-unreachable *and* as not-a-link. A blind spot in the measurement reads exactly
-like a finding.
-
-**6. `mtime` IS a usable staleness signal — read it correctly.** A bucket like
-`{<30d: 262}` cannot discriminate when every file is under 30 days; that is a
-vacuous measurement, not a finding of uniformity. Measured properly: 211 files
-sat at one bulk timestamp (an "untouched since" floor — exactly the retirement
-candidate list) while 51 carried 44 distinct recent mtimes and were demonstrably
-live.
-
-**7. In zsh/frostmourne, `for f in $VAR` does not word-split.** A delete loop
-over an unquoted space-separated variable iterates *one long string*, matches
-nothing, and **exits 0 having done nothing** — indistinguishable from success.
-Use an array, a `while read` loop, or do the file operations in Python.
+Read [references/traps.md](references/traps.md) before renaming, regex-matching, mtime-bucketing or loop-deleting memories: traps 4 to 7.
 
 ## Ghost pointers — audit outward too
 

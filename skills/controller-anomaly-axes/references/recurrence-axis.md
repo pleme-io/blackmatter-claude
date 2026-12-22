@@ -78,3 +78,31 @@ DO NOT invoke for:
 - Single-shot errors with no recurrence risk.
 - Errors already covered by a typed `ConflictDetector`.
 - Errors where the bug class is structurally fixable (just fix it).
+
+## Wire-in recipe and promotion path (moved from SKILL.md, 2026-12-22)
+
+At every failure site that has a free-form error string:
+
+```rust
+let signature = anomaly_tracker::error_signature(err_msg);
+let recurrence_key = format!("{}/{}", namespace, name);
+let recurrence = state.anomaly_tracker.observe(&recurrence_key, &signature);
+tracing::info!(
+    error_signature = %signature,
+    recurrence_count = recurrence.count,
+    recurrence_age_s = recurrence.age.as_secs(),
+    "anomaly recurrence observed"
+);
+```
+
+ControllerState carries `anomaly_tracker: Arc<dyn RecurrenceObserver>`; default impl `InMemoryRecurrenceTracker` is per-process; slice-N swaps for sqlx-backed at the trait boundary.
+
+### Promotion path: known unknown → known known
+
+When a recurring unknown signature shows a pattern, the upgrade is:
+
+1. Write a typed `ConflictDetector` for the bug class (see Axis 1 — detection, above).
+2. Replace the recurrence-based emission with the typed detector's emission.
+3. The signature stays the same (compat); audit consumers gain typed evidence.
+
+This is the FEEDBACK LOOP: opaque-recurring → named-recurring → typed-detected.

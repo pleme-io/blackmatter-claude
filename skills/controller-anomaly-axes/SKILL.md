@@ -3,7 +3,7 @@ name: controller-anomaly-axes
 description: "Typed detectors and escalation for recurring controller errs"
 allowed-tools: Read, Write, Edit, Glob, Grep, Bash
 metadata:
-  version: "0.3.0"
+  version: "0.3.1"
   domain_keywords:
     - "controller"
     - "operator"
@@ -100,24 +100,7 @@ The Rust shape every detector mirrors, the step-by-step recipe for adding one, t
 
 ### Workflow when invoking this skill
 
-When the user describes a new preprocessing / DSL / setup step OR a cryptic downstream error in a controller:
-
-1. **Smell-check**: does the situation hit any row of the smell table above? If not, advise the axis is overhead and propose the scalar fix instead.
-
-2. **Name the bug class**: pick a stable `<bug_class>` label. This appears in tracing prefixes, metric labels, event reasons. Pick once, never change.
-
-3. **Sketch the detector**: what's the pure-function scan? What are the inputs (config, existing state, candidate inputs)? What's the per-finding evidence shape (which fields will status consumers query)?
-
-4. **Sketch the planner (if applicable)**: is there a planner-layer fix that pulls the decision UP into a pure function? If yes, the labeled-source pattern (`<Surface>Source` enum + `<Surface>Entry` struct + `plan_<surface>` fn + `CompileContext::from_plan`) is the recipe. If no, document why the detector is informational only.
-
-5. **Open files in order** (repo-qualified: `pangea-operator/<crate>/src/…`):
-   - `pangea-operator/pangea-ruby-eval/src/evaluator.rs` — detector + planner go here for compile-isolation bug classes.
-   - `pangea-operator/pangea-operator/src/ruby/owner.rs` — for `tracing::warn!` wiring.
-   - (Slice 4) `pangea-operator/pangea-operator/src/controller/template/status.rs` — for `.status.anomalies[]`.
-
-6. **Tests first**: pure unit tests for the detector + planner. TempDir + filesystem layout + assert. No Ruby needed for pure-function tests.
-
-7. **Commit boundary**: detector + tests is one commit. Planner is one commit. Wire-up in owner.rs is one commit. Each lands independently.
+Read [references/detection-axis.md](references/detection-axis.md) §Workflow when invoking axis 1 when a user names a new setup step or a cryptic error: smell-check, name the class, detector, planner, files, tests, commits.
 
 ---
 
@@ -140,31 +123,7 @@ The composition table that defines all three axes is at the top of this skill (�
 
 ### Wire-in recipe
 
-At every failure site that has a free-form error string:
-
-```rust
-let signature = anomaly_tracker::error_signature(err_msg);
-let recurrence_key = format!("{}/{}", namespace, name);
-let recurrence = state.anomaly_tracker.observe(&recurrence_key, &signature);
-tracing::info!(
-    error_signature = %signature,
-    recurrence_count = recurrence.count,
-    recurrence_age_s = recurrence.age.as_secs(),
-    "anomaly recurrence observed"
-);
-```
-
-ControllerState carries `anomaly_tracker: Arc<dyn RecurrenceObserver>`; default impl `InMemoryRecurrenceTracker` is per-process; slice-N swaps for sqlx-backed at the trait boundary.
-
-### Promotion path: known unknown → known known
-
-When a recurring unknown signature shows a pattern, the upgrade is:
-
-1. Write a typed `ConflictDetector` for the bug class (see Axis 1 — detection, above).
-2. Replace the recurrence-based emission with the typed detector's emission.
-3. The signature stays the same (compat); audit consumers gain typed evidence.
-
-This is the FEEDBACK LOOP: opaque-recurring → named-recurring → typed-detected.
+Read [references/recurrence-axis.md](references/recurrence-axis.md) §Wire-in recipe before wiring a failure site: the 5-line signature + observe + emit block, and the promotion path to a typed detector.
 
 ### Workflow when invoking
 

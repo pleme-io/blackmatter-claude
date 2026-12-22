@@ -155,3 +155,24 @@ DO NOT invoke for:
 - Pure I/O bugs (network, disk).
 - UI-only concerns.
 - Bug classes that already have a working detector — improve it in place, don't re-codify the axis.
+
+## Workflow when invoking axis 1 (moved from SKILL.md, 2026-12-22)
+
+When the user describes a new preprocessing / DSL / setup step OR a cryptic downstream error in a controller:
+
+1. **Smell-check**: does the situation hit any row of the smell table above? If not, advise the axis is overhead and propose the scalar fix instead.
+
+2. **Name the bug class**: pick a stable `<bug_class>` label. This appears in tracing prefixes, metric labels, event reasons. Pick once, never change.
+
+3. **Sketch the detector**: what's the pure-function scan? What are the inputs (config, existing state, candidate inputs)? What's the per-finding evidence shape (which fields will status consumers query)?
+
+4. **Sketch the planner (if applicable)**: is there a planner-layer fix that pulls the decision UP into a pure function? If yes, the labeled-source pattern (`<Surface>Source` enum + `<Surface>Entry` struct + `plan_<surface>` fn + `CompileContext::from_plan`) is the recipe. If no, document why the detector is informational only.
+
+5. **Open files in order** (repo-qualified: `pangea-operator/<crate>/src/…`):
+   - `pangea-operator/pangea-ruby-eval/src/evaluator.rs` — detector + planner go here for compile-isolation bug classes.
+   - `pangea-operator/pangea-operator/src/ruby/owner.rs` — for `tracing::warn!` wiring.
+   - (Slice 4) `pangea-operator/pangea-operator/src/controller/template/status.rs` — for `.status.anomalies[]`.
+
+6. **Tests first**: pure unit tests for the detector + planner. TempDir + filesystem layout + assert. No Ruby needed for pure-function tests.
+
+7. **Commit boundary**: detector + tests is one commit. Planner is one commit. Wire-up in owner.rs is one commit. Each lands independently.

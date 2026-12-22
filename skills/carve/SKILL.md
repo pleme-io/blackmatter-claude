@@ -3,7 +3,7 @@ name: carve
 description: "Split a monolithic branch into a stack of scoped PRs"
 allowed-tools: Read, Write, Edit, Glob, Grep, Bash
 metadata:
-  version: "0.4.0"
+  version: "0.4.1"
   last_verified: "2026-10-09"
   domain_keywords:
     - "carve"
@@ -114,42 +114,7 @@ Before running anything, gather:
 
 `plan.yaml` is the single editable artifact. Choose the authoring path:
 
-**A. Layer split (offline — no tracker):**
-
-```bash
-# Quick: glob-less layers, fill paths in afterwards.
-carve plan --layer read-path --layer wire-format -o plan.yaml
-
-# Cleaner (recommended, esp. for --net-diff): seed path globs up front.
-cat > scopes.yaml <<'EOF'
-- {id: "layer:read-path",  kind: layer, summary: "read path",  paths: ["read/**"],  stack_order: 0}
-- {id: "layer:wire-format", kind: layer, summary: "wire format", paths: ["wire/**"], stack_order: 10}
-EOF
-carve plan --scopes-from scopes.yaml -o plan.yaml
-```
-
-`--layer` / `--scopes-from` is its own offline path: JIRA is never
-consulted and `--epic` is not required. Each layer becomes a
-`kind: Layer` scope with id `layer:<slug>`.
-
-**B. Single ticket or epic (tracker-backed):**
-
-```bash
-# One epic fans its children out into ticket-backed scopes.
-carve plan --epic EPIC-1 -o plan.yaml
-```
-
-If the `ATLASSIAN_*` env is not set, carve runs offline automatically and
-emits a scope-less plan you hand-author (or use path A). The skeleton
-gives you: scopes named, every commit fingerprinted, empty `assignments`,
-and a `stack` with one node per scope.
-
-**Net-diff vs by-commit.** Add `--net-diff` to materialise each node as a
-single **squashed** commit holding the net diff of its paths (collapses
-add-then-revert churn — the stack shows the *end state*, not the journey).
-Without it, nodes cherry-pick their commit ranges, preserving per-commit
-history. In `--net-diff` mode, seed path globs at emission (path A
-"Cleaner") so the squashed nodes carry their path sets.
+Layer split offline (`--layer` or `--scopes-from`) or tracker-backed (`--epic`), and `--net-diff` against by-commit: read [references/plan-emission.md](references/plan-emission.md) before emitting.
 
 ## Step 3 — Operator edits scopes, then re-score
 
@@ -226,24 +191,7 @@ scratch refs (`refs/carve/*`) or `carve-prove/*` branches in a sandbox,
 carve execute -p plan.yaml --no-push -y
 ```
 
-- `--no-push` builds branches locally without touching origin or opening
-  PRs — always do this for the first carve on a tricky branch.
-- `-y` skips the interactive confirmation (auto-skipped on CI / non-tty).
-- Execute re-runs the disjoint preflight first; pass `--no-preflight` to
-  skip it when you already ran preflight with `--allow-overlap`.
-
-Execute, in order: re-check disjointness → write the recovery manifest +
-BLAKE3-attested backup tag → build each node (squashed net-diff commit, or
-cherry-picked range) → gate on the sealed equivalence ledger → push each
-branch with a strict per-branch `--force-with-lease` → open stacked PRs
-with `gh pr create --base <parent>`.
-
-Every step is journaled (`Started` before, `Done` after), so a crash is
-resumable:
-
-```bash
-carve execute -p plan.yaml --resume     # skip steps already Done
-```
+Run `--no-push` first on a tricky branch. Flags, the execute order and `--resume` after a crash: [references/execute.md](references/execute.md).
 
 ## Steps 7–10 — after execute
 
@@ -284,3 +232,5 @@ Symptom → what to tell the operator (prove NOT equivalent, preflight overlap i
 - `references/pitfalls.md`: the full table, when a carve command refuses or surprises
 - `references/family.md`: sibling tools and skills (vitrine, cordel, shikumi)
 - `references/ready.md`: `carve ready` gates and its two modes
+- `references/plan-emission.md`: step 2 in full, the layer and epic paths and `--net-diff`
+- `references/execute.md`: step 6 flags, order and `--resume`
