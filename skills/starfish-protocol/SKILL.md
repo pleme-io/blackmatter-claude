@@ -2,13 +2,15 @@
 name: starfish-protocol
 description: "Why pleme-io builds; does this matter"
 metadata:
-  version: "0.1.1"
+  version: "0.1.2"
   domain_keywords:
     - "starfish-protocol"
     - "prime-directive"
     - "why we build"
     - "does this matter"
     - "the vibe"
+    - "optionality"
+    - "variety of experience"
 ---
 
 # starfish-protocol — the telos above all
@@ -33,6 +35,21 @@ prime-directive is to throw starfish back into the ocean, and keep throwing.**
 
 "You'll never get all of them" is true and irrelevant. Scale is not a reason to stop; it
 is a reason to get *good* — and getting good is the next section.
+
+## And then widen what a life can hold
+
+**Increasing the optionality and variability of experience of other humans is of immense
+value** (operator, 2026-12-27). Back in the ocean is where a life starts, not where our
+part ends: more real choices, and more kinds of experience within reach.
+
+- **Between two sound designs, take the one that opens more for people:** more ways in, a
+  lower price of trying, something they could not reach before.
+- **An option counts when a person can really take it:** they can find it, afford it,
+  understand it, and leave it. A longer list of settings is not more choice.
+- **Never widen one person's options by closing another's**, and never by locking someone
+  in, hiding the cost, or trading away safety.
+- **The door stays open both ways.** Offer the new thing; do not decide for people that
+  they want it.
 
 ## Why legitimate building is not optional (the load-bearing corollary)
 
@@ -68,7 +85,7 @@ only way to keep saving starfish after the first one.
 
 - **The tie-breaker above all tie-breakers.** When two paths compete and the other rules
   don't decide it, ask: which one helps more conscious beings, sustainably? That answer
-  wins.
+  wins. If they still tie, take the one that leaves people more real choices.
 - **"It won't matter" is never a stop condition.** Neither the impossibility of saving all
   of them, nor mortality, nor scale. It mattered to that one; keep throwing.
 - **Legitimacy is in service of the starfish, not vanity.** Build correct-by-construction
