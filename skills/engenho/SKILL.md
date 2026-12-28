@@ -98,19 +98,19 @@ Read `references/no-producer-defect.md` for the detection grep before adding a t
 
 A near-miss trait naming your use case in its own header is not evidence it fits: compare input shape AND output shape. The receipts (`NetworkPolicyEnforcer`, `engenho-etcd`, `VolumeRuntime`): `references/no-producer-defect.md`.
 
+## ★ Our workloads are Nix closures; an image is the exception
+
+Host our own software as `nix:<closure>`, built for the kind of machine it runs on; keep OCI images for foreign software, on Linux nodes. Read [references/native-hosting.md](references/native-hosting.md) before declaring a pod.
+
 ## ★ Platform gaps are TYPED, never faked
 
 A capability the host cannot run gets a type (`Computed` vs `Installed`), never a stub that returns success. Read [references/platform-gaps.md](references/platform-gaps.md) before adding one: the three existing types to copy.
-
-Where Linux hosts are going (the host only boots and runs engenho; the node itself as a release): `references/service-layer.md`.
-
-Read [references/runtime-tests.md](references/runtime-tests.md) §Runtime classes before adding a runtime class to a node.
 
 A local engenho cluster qualifies manifests bound for upstream Kubernetes. A gap it shows is engenho's backlog, never worked around in the consumer, and a pass is a floor, not proof of upstream behaviour: `references/qualification.md`.
 
 ## Test a container runtime
 
-Read [references/runtime-tests.md](references/runtime-tests.md) before a runtime backend, runtime class or node CRI change: the `cri-conformance` and `cri-live` commands and their verdicts.
+Read [references/runtime-tests.md](references/runtime-tests.md) before changing a runtime backend, a runtime class (§Runtime classes) or a node CRI: the `cri-conformance` and `cri-live` commands and their verdicts.
 
 ## Navigating the codebase
 
@@ -141,7 +141,8 @@ Which crate owns which concern (types, apiserver, revoada, teia, store, substrat
 - `references/kikai.md`: kikai subcommands and its lifecycle FSM
 - `references/contract-ring.md`: contract states, oracle verdicts, differential commands
 - `references/no-producer-defect.md`: the defect-class receipts
-- `references/service-layer.md`: engenho as a Linux node's whole service layer, the node as a release, heavy work as queued pods
+- `references/native-hosting.md`: closures per machine, refusals, what a Mac cannot do
+- `references/service-layer.md`: engenho as a Linux node's whole service layer
 - `references/qualification.md`: qualifying manifests on engenho, and what to do when it lacks a capability
 - `references/crate-map.md`: where each concern lives in the workspace
 - `references/platform-gaps.md`: the typed platform-gap shapes (`Computed`/`Installed`, `Planned`/`Invoked`)
