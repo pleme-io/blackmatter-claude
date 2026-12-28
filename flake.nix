@@ -241,6 +241,38 @@
               touch $out
             '';
 
+          # The tool shell reads what bash reads: a bare `$var:r…` is text,
+          # an unquoted `$var` splits, an array counts from 0.
+          tool-shell-reads-as-bash =
+            let
+              asked = ''
+                X=abc; two="1 2"; a=(x y)
+                echo "$X:refs/heads/y" "$X:h" "''${a[0]}''${#a[@]}"
+                for i in $two; do echo "$i"; done
+              '';
+              evaluated = lib.evalModules {
+                modules = [
+                  ./module/tool-shell.nix
+                  {
+                    options.blackmatter.components.claude.settings.env = lib.mkOption {
+                      type = lib.types.attrsOf lib.types.str;
+                    };
+                    config = {
+                      _module.args = { inherit pkgs; };
+                      blackmatter.components.claude.toolShell.wordSplit = true;
+                    };
+                  }
+                ];
+              };
+            in
+            pkgs.runCommand "tool-shell-reads-as-bash" { inherit asked; } ''
+              said=$(${evaluated.config.blackmatter.components.claude.settings.env.CLAUDE_CODE_SHELL} -fc "$asked")
+              meant=$(${pkgs.bash}/bin/bash -c "$asked")
+              echo "$said"
+              test "$said" = "$meant"
+              touch $out
+            '';
+
           # ── The ONE-entry-contract gate ────────────────────────────────
           # extraServers must be substrate's mcpServerOpts, resolved by
           # mkResolvedServers — the same type and projector as anvil's
