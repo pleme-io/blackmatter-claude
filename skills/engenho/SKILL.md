@@ -141,7 +141,7 @@ Which crate owns which concern (types, apiserver, revoada, teia, store, substrat
 - `references/kikai.md`: kikai subcommands and its lifecycle FSM
 - `references/contract-ring.md`: contract states, oracle verdicts, differential commands
 - `references/no-producer-defect.md`: the defect-class receipts
-- `references/native-hosting.md`: closures per machine, refusals, what a Mac cannot do
+- `references/native-hosting.md`: closures per machine, and refusals
 - `references/service-layer.md`: engenho as a Linux node's whole service layer
 - `references/qualification.md`: qualifying manifests on engenho, and what to do when it lacks a capability
 - `references/crate-map.md`: where each concern lives in the workspace
