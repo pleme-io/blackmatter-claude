@@ -9,7 +9,7 @@ spec debt -> code + test of that name -> push a branch -> gate compile -> gate t
 | When | Do |
 |---|---|
 | you start | `nix run .#spec-check`; pick a debt that waits for nothing (`spec-first` skill) |
-| a change is written | commit, push its branch, `nix run .#gate -- compile` in the background; fix what it prints before the next change is written |
+| a change is written | commit, push its branch, `./tools/gate.b compile` in the background; fix what it prints before the next change is written |
 | two or three changes compile | `gate tests`; a stack nobody has tested does not grow |
 | a fix belongs to an earlier commit | `git commit --fixup <sha>`, folded with `git rebase --autosquash` before `land` |
 | it is ready | `gate land`; it refuses when main moved |

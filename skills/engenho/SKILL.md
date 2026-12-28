@@ -114,7 +114,7 @@ Read [references/runtime-tests.md](references/runtime-tests.md) before changing 
 
 ## Change engenho
 
-One road: `nix run .#gate -- compile|tests|land`. Read [references/development.md](references/development.md) before the first edit.
+One road: `./tools/gate.b compile|tests|land`. Read [references/development.md](references/development.md) before the first edit.
 
 ## Navigating the codebase
 
