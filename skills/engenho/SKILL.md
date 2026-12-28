@@ -1,10 +1,10 @@
 ---
 name: engenho
-description: "Operate engenho, the Rust Kubernetes runtime (ctl, MCP)"
+description: "Operate or change engenho, the Rust Kubernetes runtime"
 allowed-tools: Bash, Read, Glob, Grep, mcp__engenho__cluster_status, mcp__engenho__cluster_config, mcp__engenho__cluster_kubeconfig, mcp__engenho__cluster_snapshot_meta, mcp__engenho__cluster_pods, mcp__engenho__cluster_resource_list, mcp__engenho__cluster_resource_get, mcp__engenho__control_hello_show, mcp__engenho__control_runtime_show, mcp__engenho__control_boot_show, mcp__engenho__control_boot_attempts, mcp__engenho__control_init_show, mcp__engenho__control_config_show, mcp__engenho__control_config_leaves, mcp__engenho__control_config_get, mcp__engenho__control_config_overrides, mcp__engenho__control_config_drift, mcp__engenho__control_children_list, mcp__engenho__control_children_get, mcp__engenho__control_pki_show, mcp__engenho__control_store_show, mcp__engenho__control_kubeconfigs_list, mcp__engenho__control_events_list, mcp__engenho__control_logs_list, mcp__engenho__control_audit_list, mcp__engenho__control_control_show
 metadata:
-  version: "0.2.4"
-  last_verified: "2026-12-16"
+  version: "0.3.0"
+  last_verified: "2026-12-28"
   domain_keywords:
     - "engenho"
     - "kikai"
@@ -112,9 +112,13 @@ A local engenho cluster qualifies manifests bound for upstream Kubernetes. A gap
 
 Read [references/runtime-tests.md](references/runtime-tests.md) before changing a runtime backend, a runtime class (§Runtime classes) or a node CRI: the `cri-conformance` and `cri-live` commands and their verdicts.
 
+## Change engenho
+
+One road: `nix run .#gate -- compile|tests|land`. Read [references/development.md](references/development.md) before the first edit.
+
 ## Navigating the codebase
 
-Which crate owns which concern (types, apiserver, revoada, teia, store, substrate, controllers, fonte, runtime, control plane, MCP, etcd/CSI/CNI): `references/crate-map.md`. Search: `mcp__codesearch__search_exact` / `semantic_search`; verify with `cargo test -p <crate>`.
+Which crate owns which concern (types, apiserver, revoada, teia, store, substrate, controllers, fonte, runtime, control plane, MCP, etcd/CSI/CNI): `references/crate-map.md`.
 
 ## The non-negotiable rules
 
@@ -136,6 +140,7 @@ Which crate owns which concern (types, apiserver, revoada, teia, store, substrat
 
 - `references/status-2026-08-30.md`: the measured daemon, ports, API groups and counts
 - `references/repos-and-docs.md`: the repos, and which `engenho/docs/` file covers what
+- `references/development.md`: changing engenho, from spec debt to the fleet's pin
 - `references/control-plane.md`: the full `engenho ctl <resource> <verb>` table
 - `references/cluster-reader.md`: the `cluster_*` MCP tools
 - `references/kikai.md`: kikai subcommands and its lifecycle FSM
@@ -143,10 +148,10 @@ Which crate owns which concern (types, apiserver, revoada, teia, store, substrat
 - `references/no-producer-defect.md`: the defect-class receipts
 - `references/native-hosting.md`: closures per machine, and refusals
 - `references/service-layer.md`: engenho as a Linux node's whole service layer
-- `references/qualification.md`: qualifying manifests on engenho, and what to do when it lacks a capability
+- `references/qualification.md`: qualifying manifests, and what to do about a gap
 - `references/crate-map.md`: where each concern lives in the workspace
 - `references/platform-gaps.md`: the typed platform-gap shapes (`Computed`/`Installed`, `Planned`/`Invoked`)
-- `references/runtime-tests.md`: the container-runtime qualification commands
+- `references/runtime-tests.md`: qualifying a container runtime
 - `references/rules.md`: the `Arc<StoreMesh>` and kakoi rules in full
 - `references/why-engenho.md`: the short case for engenho (testing / simulation / embedding)
-- `references/common-tasks.md`: how to do the common tasks: daemon health and boot, cluster state, OCI pods on a darwin native host, ClosureUntrusted pods, kikai up/down, state machines, why engenho, a new typescape primitive; and how this skill deploys
+- `references/common-tasks.md`: daemon health and boot, cluster state, OCI pods on a Mac, ClosureUntrusted pods, kikai up and down, state machines, a new typescape primitive

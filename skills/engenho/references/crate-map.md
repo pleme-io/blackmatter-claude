@@ -21,7 +21,7 @@
 | MCP reader + control tools (writer trait: P2) | `engenho-mcp` |
 
 Fast code search: `mcp__codesearch__search_exact` / `semantic_search`, or
-`cargo test -p <crate>` to verify a change.
+`nix run .#gate -- compile` to verify a change (`development.md`).
 
 Newer crates not in the table above: `engenho-etcd` (etcd v3 façade + the
 `/registry` keyspace), `engenho-csi` (CSI client, registration, the
