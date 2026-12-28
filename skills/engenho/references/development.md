@@ -8,13 +8,14 @@ spec debt -> code + test of that name -> push a branch -> gate compile -> gate t
 
 | When | Do |
 |---|---|
-| you start | `nix run .#spec-check`; pick a debt that waits for nothing (`spec-first` skill) |
+| you start | `./tools/gate.b check`, then `next`: take the debt that opens the most (`spec-first` skill, Deliver one promise) |
 | a change is written | commit, push its branch, `./tools/gate.b compile` in the background; fix what it prints before the next change is written |
 | two or three changes compile | `gate tests`; a stack nobody has tested does not grow |
 | a fix belongs to an earlier commit | `git commit --fixup <sha>`, folded with `git rebase --autosquash` before `land` |
 | it is ready | `gate land`; it refuses when main moved |
 | ⚠️ | the builder ran out of memory or was not reached: say "not known", never "failed", and name the other builder |
 | landed | bump the pin in the nix repo (`nix flake update engenho`); one node first |
+| a node runs it | `./tools/gate.b lacks <its commit>`; look at the promise on the node and say what you saw |
 
 ## Traps
 
