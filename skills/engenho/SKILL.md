@@ -100,7 +100,7 @@ A near-miss trait naming your use case in its own header is not evidence it fits
 
 ## ★ Our workloads are Nix closures; an image is the exception
 
-Host our own software as `nix:<closure>`, built for the kind of machine it runs on; keep OCI images for foreign software, on Linux nodes. Read [references/native-hosting.md](references/native-hosting.md) before declaring a pod.
+Host our own software as `nix:<closure>`, built for the kind of machine it runs on; OCI images are for foreign software, on Linux. Read [references/native-hosting.md](references/native-hosting.md) before declaring a pod.
 
 ## ★ Platform gaps are TYPED, never faked
 
