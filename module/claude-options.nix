@@ -1356,6 +1356,28 @@ in
     };
   };
 
+  # The lie-verdict lock (2026-12-29): a verification piped into a discarding
+  # filter reports the filter's exit code, and a backgrounded task's
+  # notification wears it as a verdict — two red builds reported `exit code 0`
+  # in one night. The guard refuses the command shape before it runs.
+
+  pipeGuard = {
+    enable = mkOption {
+      type = types.bool;
+      default = true;
+      description = ''
+        Block a Bash command that pipes a verification (`nix flake check`,
+        `nix build`, `cargo test`, …) into a discarding filter (`tail`,
+        `head`, `wc`): a `PreToolUse` hook on `Bash` running `skill-lint
+        pipe-guard`, which exits 2 with the reason. The pipeline's exit code
+        is the filter's, so the command cannot produce a trustworthy verdict —
+        least of all as a background task's notification. Fails open on
+        unreadable input. Set false to allow the shape again (the receipts:
+        nix/docs/knowledge/code/feedback_background_pipe_hides_red.md).
+      '';
+    };
+  };
+
   # ══════════════════════════════════════════════════════════════════════
   # THEME
   # ══════════════════════════════════════════════════════════════════════

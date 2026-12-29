@@ -54,6 +54,7 @@ let
   ntfyServers =
     if noroshiCfg.ntfy.servers != null then noroshiCfg.ntfy.servers else [ noroshiCfg.ntfy.server ];
   skillUsageCfg = cfg.skillUsage;
+  pipeGuardCfg = cfg.pipeGuard;
   inboxCfg = cfg.agentInbox;
   cachedRows = lib.filterAttrs (_: r: r.enable) cfg.cachedHooks;
   producerEnabled =
@@ -1037,6 +1038,26 @@ in
         };
       }
     ))
+
+    # ── pipe-guard: the lie-verdict lock ────────────────────────────────
+    # A verification piped into tail/head/wc throws away its own exit code,
+    # and a backgrounded task's notification reports the filter's 0 as the
+    # verdict (two red builds believed green, 2026-12-29). The hook refuses
+    # the command shape before it runs; same seam as the usage recorder, and
+    # it fails open so it can never wedge a session.
+    (mkIf (cfg.enable && pipeGuardCfg.enable) {
+      blackmatter.components.claude.hooks.PreToolUse = [
+        {
+          matcher = "Bash";
+          hooks = [
+            {
+              type = "command";
+              command = hookExe skillLintPkg "skill-lint" + " pipe-guard";
+            }
+          ];
+        }
+      ];
+    })
 
     # Settings → deep-merged into ~/.claude/settings.json
     # Consolidates all settings: core, permissions, hooks, sandbox,
