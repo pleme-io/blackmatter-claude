@@ -3657,11 +3657,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797435965,
-        "narHash": "sha256-dZ5nHXk4MoL/skM0xBpOBZX63IK+Drci2bRxAEGNrkc=",
+        "lastModified": 1798571895,
+        "narHash": "sha256-45NQOmah7iDTUJDfQIgz3tmtGyj9Er5mhtbybfy+bjg=",
         "owner": "pleme-io",
         "repo": "noroshi",
-        "rev": "6605d7ff55e885ce88f3c2ef14d0acc14c479f78",
+        "rev": "0d07de8eb124be00b82dca68afb9c6b9f26b480b",
         "type": "github"
       },
       "original": {
