@@ -8,7 +8,7 @@ registry, no virtual machine.
 |---|---|---|
 | ours | `nix:` closure | every node, Mac or Linux |
 | someone else's, packaged in nixpkgs | `nix:` closure | every node nixpkgs builds it for |
-| someone else's, image only | OCI image | a Linux node with a container runtime |
+| someone else's, image only | OCI image | a Linux node with a container runtime; none today (ryn, rio and plo are `native`, 2026-12-30), so a throwaway NixOS VM: `engenho/nix/tests/cri-vm.nix` |
 | code we do not trust | OCI image, or an enforced enclosure | a Linux node, never a Mac |
 
 **Why:** the closure is built, cached and rolled back by the same Nix that

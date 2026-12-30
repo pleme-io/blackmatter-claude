@@ -3,10 +3,13 @@
 ## Common tasks
 
 - **"I need a container or a test cluster"** → engenho, before podman, docker or
-  kind. A Linux image goes to an engenho on a Linux node (`k-<node>`), our own
-  software runs as `nix:<closure>`. Podman stays only for a comparison with
-  stock Kubernetes or a gap written in `engenho/docs/QUALIFICATION.md`; stop its
-  VM when the work ends. Give the test memory and disk limits on rio and plo:
+  kind. Ours, or packaged in nixpkgs: a `nix:<closure>` pod. Image only: a
+  throwaway NixOS VM test on rio with engenho over containerd (copy
+  `engenho/nix/tests/cri-vm.nix`), because ryn, rio and plo are all `native`
+  (measured 2026-12-30) and refuse an image; engenho supports a `cri` runtime
+  class, and no node declares one yet. ryn has no podman (operator,
+  2026-12-30); it stays only on a Linux node, for a comparison with stock
+  Kubernetes or a gap written in `engenho/docs/QUALIFICATION.md`. Give the test memory and disk limits on rio and plo:
   rio's kernel killed a process for memory on 2026-12-30, and plo is the house.
 
 - **"Is this machine's engenho healthy / why won't it boot?"** → `engenho
@@ -17,8 +20,8 @@
   the process.
 - **"What's the state of cluster X?"** → `mcp__engenho__cluster_status` then
   `cluster_pods` / `cluster_resource_list`.
-- **"Run OCI pods on a darwin host whose engenho is `native`"** → first ask
-  whether a Linux node can run them (above). If it must be the Mac: a second
+- **"Run OCI pods on a darwin host whose engenho is `native`"** → first the
+  entry above; ryn has no podman. On another Mac: a second
   daemon with `kubelet_backend: podman` on a started podman machine, with its
   own `cluster.name`, `node_manifests_dir`, `data_dir`, ports and control
   socket. On defaults it loads `/etc/engenho/manifests.d` and runs the host's
