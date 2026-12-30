@@ -3,11 +3,12 @@
 ## Common tasks
 
 - **"I need a container or a test cluster"** → engenho, before podman, docker or
-  kind. Ours, or packaged in nixpkgs: a `nix:<closure>` pod. Image only: a
-  throwaway NixOS VM test on rio with engenho over containerd (copy
-  `engenho/nix/tests/cri-vm.nix`), because ryn, rio and plo are all `native`
-  (measured 2026-12-30) and refuse an image; engenho supports a `cri` runtime
-  class, and no node declares one yet. ryn has no podman (operator,
+  kind. Ours, or packaged in nixpkgs: a `nix:<closure>` pod. Image only: plo's
+  engenho with `runtimeClassName: containerd` (or `crio`) in the pod; prove it
+  with `nix run github:pleme-io/engenho#cri-live -- plo containerd` (passed for
+  both 2026-12-30). ryn and rio are `native` alone and refuse an image. A test
+  that must not touch plo: a throwaway NixOS VM on rio (copy
+  `engenho/nix/tests/cri-vm.nix`). ryn has no podman (operator,
   2026-12-30); it stays only on a Linux node, for a comparison with stock
   Kubernetes or a gap written in `engenho/docs/QUALIFICATION.md`. Give the test memory and disk limits on rio and plo:
   rio's kernel killed a process for memory on 2026-12-30, and plo is the house.
