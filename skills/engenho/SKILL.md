@@ -106,6 +106,10 @@ Host our own software as `nix:<closure>`, built for the kind of machine it runs 
 
 A capability the host cannot run gets a type (`Computed` vs `Installed`), never a stub that returns success. Read [references/platform-gaps.md](references/platform-gaps.md) before adding one: the three existing types to copy.
 
+A pod or environment that must let nothing in or out, and any work on pod
+networks or policies: the `airgap` skill. A `NetworkPolicy` is worked out here
+and held by nothing in the kernel yet.
+
 A local engenho cluster qualifies manifests bound for upstream Kubernetes. A gap it shows is engenho's backlog, never worked around in the consumer, and a pass is a floor, not proof of upstream behaviour: `references/qualification.md`.
 
 ## Test a container runtime
