@@ -36,24 +36,18 @@ Kubernetes (and Nomad, and PureRaft) distribution. One design, three axes:
 - **API-compatible (many faces)** — a `Face` trait renders one `StoreMesh` truth
   into K8s / Nomad / PureRaft / REST / gRPC / GraphQL / MCP.
 - **Shift bits to forms (nix/derivation)** — `engenho-substrate` content-addresses a
-  `Drv`, renders it into a `WorkloadShape` (OCI image / Nix closure / qcow2 /
-  wasm / static binary / helm chart), and distributes it after a K-of-N
-  independent-rebuild quorum.
+  `Drv`, renders it into a `WorkloadShape` and distributes it: `references/why-engenho.md`.
 
 > **★ STATUS, RE-MEASURED 2026-08-30:** engenho runs the local cluster natively on macOS, with no VM, k3s or kikai in the path. The measurement, and the false note it replaced: `references/status-2026-08-30.md`.
 >
-> **kikai is a k3s VM orchestrator and is NOT engenho.** Pointing kikai's lens
-> at engenho reports a healthy cluster as down. Use `banken` or the node's
-> target wrapper, named after the node (`k-ryn`, `helm-ryn`, `flux-ryn`,
-> `k9s-ryn`; `<node>-pod` for the pod-facing file). The context inside the
-> file is `engenho-<node>-<hash>`; the wrapper resolves it and refuses a file
-> holding any other context. A bare kubectl has no current-context by design.
+> **kikai is a k3s VM orchestrator and is NOT engenho**, and reports a healthy
+> engenho as down. Use `banken` or the node's wrapper (`k-ryn`, `helm-ryn`), never
+> a bare kubectl: `references/kikai.md`.
 >
-> **The live binary routinely lags HEAD.** It is a nix store path installed by
-> a rebuild, so a running daemon can be several releases behind the repo — check
-> before drawing conclusions from live behaviour. This is the recurring trap.
+> **The live binary routinely lags HEAD**, by several releases: a rebuild installs
+> it. Check its version before you conclude anything from live behaviour.
 >
-> Before any strategic conversation about engenho, read `docs/WHY-ENGENHO.md` (pointer in `references/status-2026-08-30.md`).
+> Before a strategic talk about engenho: `references/why-engenho.md`.
 
 ## Authoritative docs (read these first)
 

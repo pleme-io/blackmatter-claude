@@ -25,3 +25,12 @@ Lifecycle FSM (the never-stuck spine): `Uninitialized → Initialized → DisksR
 `Paused / ShuttingDown / Stopped / SavingSnapshot / RestoringSnapshot /
 Destroyed` and the terminal `BlockedDeclarative` (broken declaration — needs
 operator action, not retry).
+
+## kikai pointed at engenho
+
+**kikai is a k3s VM orchestrator and is NOT engenho.** Pointing kikai's lens
+at engenho reports a healthy cluster as down. Use `banken` or the node's
+target wrapper, named after the node (`k-ryn`, `helm-ryn`, `flux-ryn`,
+`k9s-ryn`; `<node>-pod` for the pod-facing file). The context inside the
+file is `engenho-<node>-<hash>`; the wrapper resolves it and refuses a file
+holding any other context. A bare kubectl has no current-context by design.
