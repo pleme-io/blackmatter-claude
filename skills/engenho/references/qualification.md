@@ -12,8 +12,8 @@ behaviour, for any tier still listed as a gap.
 
 ## Found a gap: build it, do not ask (operator, 2026-12-30)
 
-We will never have all of Kubernetes, and we do not need it. The habit closes the distance:
-whoever meets a gap builds it, in the same session, without asking first.
+engenho takes on as many Kubernetes interfaces as it can ([contract-ring.md](contract-ring.md)).
+It will always trail upstream a little, and this habit keeps the distance small: whoever meets a gap builds it, in the same session, without asking first.
 
 | Step | What |
 |---|---|

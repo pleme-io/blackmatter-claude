@@ -14,6 +14,30 @@ deployment can serve `:2379` and not `:10250`.
 | **CNI** | `/etc/cni/net.d` | config + planning + exec + node status. **Pod-attach NOT wired** (`pending-cni: pod-attach`, needs Linux) |
 | **CRI v1** (client) | `kubelet_backend: cri`, or a runtime class `{backend: cri, endpoint}` | containerd and CRI-O (2026-12-16). Every pod field reaches the runtime, each held by a typed `CriGap`; a reopened gap refuses the backend again. Streamed exec/attach through the runtime's streaming server, usage, readoption across a restart, and a runtime handler per class (youki). Test: `docs/TESTING-A-RUNTIME.md` |
 
+### ★ As many as we can (operator, 2026-12-30)
+
+engenho takes on as many Kubernetes interfaces as possible, on both sides: the ones it
+**serves** (clients, controllers and tools work unchanged) and the ones it **consumes**
+(upstream's runtimes, drivers and plugins work unchanged). Each one brings all the software
+behind it, so we write the seam once and never the software.
+
+| When you | Do |
+|---|---|
+| need an ability | look for the upstream interface that carries it, before you design one of ours |
+| have a choice between ours and upstream's | keep both behind the same trait, chosen by a typed setting |
+| add an interface | its row above, a foreign oracle below, its version named; served and enforced, never only stored |
+| look for the next one | take what unlocks most software people already run |
+
+Candidates with no row above. Their state is unknown, not absent: measure `main` first.
+
+| Side | Interfaces |
+|---|---|
+| served | aggregated APIs (`APIService`), `metrics.k8s.io`, etcd writes, the built-in kinds README lists as absent, other Kubernetes versions |
+| consumed | device plugins, dynamic resource allocation (DRA), NRI, CSI snapshots and resize, KMS v2, image credential providers, webhook and OIDC authentication, audit webhooks |
+
+The measure of breadth is upstream's own conformance suite (`M0-ROADMAP.md`: certified, zero
+skips), next to the oracles. A number we count against our own list is not one.
+
 engenho also SHIPS its own implementations of both plugin contracts —
 `engenho-ipam` (a real CNI IPAM plugin) and `engenho-csi-localpath` (a real
 CSI driver). Naturalized, not vendored.

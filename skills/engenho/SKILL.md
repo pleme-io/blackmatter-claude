@@ -79,8 +79,7 @@ The `cluster_*` MCP tools are a read-only typed reader over kikai's on-disk stat
 ## ★ The contract ring — and the ONE rule for touching it
 
 engenho's value is not its API; it is the ring of contracts AROUND the API
-that lets existing software drive it. Each is independently composable — a
-deployment can serve `:2379` and not `:10250`.
+that lets existing software drive it. **Take on as many Kubernetes interfaces as possible**, served and consumed; each is composable on its own.
 
 > ### ★★ THE RULE: a contract is not implemented until a foreign oracle says so.
 >
