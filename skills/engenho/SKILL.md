@@ -4,7 +4,7 @@ description: "Operate or change engenho, the Rust Kubernetes runtime"
 allowed-tools: Bash, Read, Glob, Grep, mcp__engenho__cluster_status, mcp__engenho__cluster_config, mcp__engenho__cluster_kubeconfig, mcp__engenho__cluster_snapshot_meta, mcp__engenho__cluster_pods, mcp__engenho__cluster_resource_list, mcp__engenho__cluster_resource_get, mcp__engenho__control_hello_show, mcp__engenho__control_runtime_show, mcp__engenho__control_boot_show, mcp__engenho__control_boot_attempts, mcp__engenho__control_init_show, mcp__engenho__control_config_show, mcp__engenho__control_config_leaves, mcp__engenho__control_config_get, mcp__engenho__control_config_overrides, mcp__engenho__control_config_drift, mcp__engenho__control_children_list, mcp__engenho__control_children_get, mcp__engenho__control_pki_show, mcp__engenho__control_store_show, mcp__engenho__control_kubeconfigs_list, mcp__engenho__control_events_list, mcp__engenho__control_logs_list, mcp__engenho__control_audit_list, mcp__engenho__control_control_show
 metadata:
   version: "0.3.0"
-  last_verified: "2026-12-28"
+  last_verified: "2026-12-30"
   domain_keywords:
     - "engenho"
     - "kikai"
@@ -110,7 +110,7 @@ A pod or environment that must let nothing in or out, and any work on pod
 networks or policies: the `airgap` skill. A `NetworkPolicy` is worked out here
 and held by nothing in the kernel yet.
 
-A local engenho cluster qualifies manifests bound for upstream Kubernetes. A gap it shows is engenho's backlog, never worked around in the consumer, and a pass is a floor, not proof of upstream behaviour: `references/qualification.md`.
+A local engenho cluster qualifies manifests bound for upstream Kubernetes. **Whoever finds a gap builds it, at once and without asking**; never work around it in the consumer. A pass is a floor, not proof of upstream behaviour: `references/qualification.md`.
 
 ## Test a container runtime
 
