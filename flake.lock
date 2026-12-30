@@ -4138,11 +4138,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1798518978,
-        "narHash": "sha256-9lVKAOFSNHGHfLmNtSUkVbD/xCsh6pqDancdqtoAJyY=",
+        "lastModified": 1798589499,
+        "narHash": "sha256-XJtiuVqs9FeK4ws1h68o7IAtREEQI0a/ODpwjzlI5Wo=",
         "owner": "pleme-io",
         "repo": "skill-lint",
-        "rev": "ed136812d865677a2a2d0863f334a1531b357618",
+        "rev": "7d47985b2743b8cdb97b8a70ee652d224242a0e8",
         "type": "github"
       },
       "original": {
