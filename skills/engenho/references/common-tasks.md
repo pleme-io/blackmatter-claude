@@ -2,17 +2,9 @@
 
 ## Common tasks
 
-- **"I need a container or a test cluster"** → engenho, before podman, docker or
-  kind. Ours, or packaged in nixpkgs: a `nix:<closure>` pod. Image only: plo's
-  engenho with `runtimeClassName: containerd` (or `crio`) in the pod; prove it
-  with `nix run github:pleme-io/engenho#cri-live -- plo containerd` (passed for
-  both 2026-12-30). ryn and rio are `native` alone and refuse an image. A test
-  that must not touch plo: a throwaway NixOS VM on rio (copy
-  `engenho/nix/tests/cri-vm.nix`). ryn has no podman (operator,
-  2026-12-30); it stays only on a Linux node, for a comparison with stock
-  Kubernetes or a gap written in `engenho/docs/QUALIFICATION.md`. Give the test memory and disk limits on rio and plo:
-  rio's kernel killed a process for memory on 2026-12-30, and plo is the house.
-
+- **"I need a container or a test cluster"** → engenho, never podman on a Mac:
+  [containers.md](containers.md) has the recipe for a closure, an image, a
+  cluster of your own, and what to do when engenho lacks something.
 - **"Is this machine's engenho healthy / why won't it boot?"** → `engenho
   status` (whole-daemon report; `--remote <name>`, `--json`; exit 0 healthy,
   1 degraded, 4 unreachable). To dig in: `engenho ctl runtime show`, then `boot show` (the failed phase and its error), `config

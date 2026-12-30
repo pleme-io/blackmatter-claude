@@ -99,7 +99,7 @@ A near-miss trait naming your use case in its own header is not evidence it fits
 
 ## ★ Our workloads are Nix closures; an image is the exception
 
-Host our own software as `nix:<closure>`, built for the kind of machine it runs on; OCI images are for foreign software, on Linux. Read [references/native-hosting.md](references/native-hosting.md) before declaring a pod.
+Host our own software as `nix:<closure>`, built for the kind of machine it runs on; OCI images are for foreign software, on Linux. Read [references/native-hosting.md](references/native-hosting.md) before declaring a pod, and [references/containers.md](references/containers.md) before reaching for podman, docker or kind.
 
 ## ★ Platform gaps are TYPED, never faked
 
@@ -149,6 +149,7 @@ Which crate owns which concern (types, apiserver, revoada, teia, store, substrat
 - `references/kikai.md`: kikai subcommands and its lifecycle FSM
 - `references/contract-ring.md`: contract states, oracle verdicts, differential commands
 - `references/no-producer-defect.md`: the defect-class receipts
+- `references/containers.md`: a container or an image without podman
 - `references/native-hosting.md`: closures per machine, and refusals
 - `references/service-layer.md`: engenho as a Linux node's whole service layer
 - `references/qualification.md`: qualifying manifests, and what to do about a gap
