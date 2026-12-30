@@ -2,6 +2,13 @@
 
 ## Common tasks
 
+- **"I need a container or a test cluster"** → engenho, before podman, docker or
+  kind. A Linux image goes to an engenho on a Linux node (`k-<node>`), our own
+  software runs as `nix:<closure>`. Podman stays only for a comparison with
+  stock Kubernetes or a gap written in `engenho/docs/QUALIFICATION.md`; stop its
+  VM when the work ends. Give the test memory and disk limits on rio and plo:
+  rio's kernel killed a process for memory on 2026-12-30, and plo is the house.
+
 - **"Is this machine's engenho healthy / why won't it boot?"** → `engenho
   status` (whole-daemon report; `--remote <name>`, `--json`; exit 0 healthy,
   1 degraded, 4 unreachable). To dig in: `engenho ctl runtime show`, then `boot show` (the failed phase and its error), `config
@@ -10,7 +17,8 @@
   the process.
 - **"What's the state of cluster X?"** → `mcp__engenho__cluster_status` then
   `cluster_pods` / `cluster_resource_list`.
-- **"Run OCI pods on a darwin host whose engenho is `native`"** → a second
+- **"Run OCI pods on a darwin host whose engenho is `native`"** → first ask
+  whether a Linux node can run them (above). If it must be the Mac: a second
   daemon with `kubelet_backend: podman` on a started podman machine, with its
   own `cluster.name`, `node_manifests_dir`, `data_dir`, ports and control
   socket. On defaults it loads `/etc/engenho/manifests.d` and runs the host's
