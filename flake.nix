@@ -574,6 +574,45 @@
               done
               touch $out
             '';
+          token-notice =
+            let
+              evaluated =
+                enable:
+                (lib.evalModules {
+                  specialArgs = { inherit pkgs; };
+                  modules = [
+                    {
+                      options.blackmatter.components.claude = {
+                        enable = lib.mkEnableOption "claude";
+                        hooks = lib.mkOption {
+                          type = lib.types.attrsOf (lib.types.listOf lib.types.anything);
+                          default = { };
+                        };
+                      };
+                    }
+                    ./module/token-notice.nix
+                    {
+                      blackmatter.components.claude = {
+                        enable = true;
+                        tokenNotice = {
+                          package = pkgs.writeShellScriptBin "shinchoku" "exit 0";
+                        }
+                        // enable;
+                      };
+                    }
+                  ];
+                }).config.blackmatter.components.claude.hooks;
+              on = evaluated { enable = true; };
+              rule = lib.head on.PostToolUse;
+            in
+            assert lib.assertMsg (evaluated { } == { }) "token-notice: off by default, so it registers no hook";
+            assert lib.assertMsg (
+              lib.attrNames on == [ "PostToolUse" ]
+              && lib.length on.PostToolUse == 1
+              && lib.hasSuffix "/bin/shinchoku notice" (lib.head rule.hooks).command
+            ) "token-notice: on, it registers one PostToolUse hook that runs `shinchoku notice`";
+            pkgs.runCommand "token-notice-check" { } "touch $out";
+
           skill-map =
             pkgs.runCommand "skill-map-check"
               { nativeBuildInputs = [ skill-lint.packages.${pkgs.stdenv.hostPlatform.system}.default ]; }

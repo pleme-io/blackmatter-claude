@@ -485,6 +485,7 @@ in
     guardrailModule
     ./desktop/home.nix
     ./tool-shell.nix
+    ./token-notice.nix
     (import ./providers.nix { inherit zai-coding-plugins; })
   ];
 
