@@ -80,6 +80,8 @@ Once §2 lands, Claude can, on any node:
   `prompt_marks_list` / `user_marks_list` — content-addressed clipboard, OSC-133
   jump points.
 - **Config:** `config_get` / `config_set` — read/hot-set the live `MadoConfig`.
+- **Panels:** `panel_list` / `panel_set` / `panel_clear` — a few lines in a corner,
+  declared in the config; a program can write its file instead.
 - **vigy:** `vigy_register` / `vigy_list` / `vigy_inspect` / `vigy_tick` /
   `vigy_delete` — register + drive in-process tatara-lisp reconcilers.
 - **Chords + switching:** `simulate_chord` — fire any keybind action into the
