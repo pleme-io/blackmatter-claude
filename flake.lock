@@ -3657,11 +3657,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1798571895,
-        "narHash": "sha256-45NQOmah7iDTUJDfQIgz3tmtGyj9Er5mhtbybfy+bjg=",
+        "lastModified": 1798678706,
+        "narHash": "sha256-KiuGSMRvltTDx7KlLyONIP9bLgYlV1mo7YwnSPi7pCs=",
         "owner": "pleme-io",
         "repo": "noroshi",
-        "rev": "0d07de8eb124be00b82dca68afb9c6b9f26b480b",
+        "rev": "c9f68235e93d22c19341f6062aae9f12541ab6dd",
         "type": "github"
       },
       "original": {
@@ -4138,11 +4138,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1798589499,
-        "narHash": "sha256-XJtiuVqs9FeK4ws1h68o7IAtREEQI0a/ODpwjzlI5Wo=",
+        "lastModified": 1798683165,
+        "narHash": "sha256-UeBQscIyUp8uDPqXQ6ZFBTE/7Da9cxkGkiipHhkYRv4=",
         "owner": "pleme-io",
         "repo": "skill-lint",
-        "rev": "7d47985b2743b8cdb97b8a70ee652d224242a0e8",
+        "rev": "84ed0a055767ab08ad45ed1551fa03121d5f42d3",
         "type": "github"
       },
       "original": {
@@ -4210,11 +4210,11 @@
         "uv2nix": "uv2nix"
       },
       "locked": {
-        "lastModified": 1798507093,
-        "narHash": "sha256-6L7/NJYdlf8ANsAQInvD9wYiT5sNXEeFPeGOCh3btsk=",
+        "lastModified": 1798679713,
+        "narHash": "sha256-v3oWb3mA1fp2slwef65LthO7auQUEVNATjVToKVKh5A=",
         "owner": "pleme-io",
         "repo": "substrate",
-        "rev": "05a7d335f5ffe460ae1053b405fc956d609a24de",
+        "rev": "00e4bd30151defc114875340cd60ffa4a4412147",
         "type": "github"
       },
       "original": {
