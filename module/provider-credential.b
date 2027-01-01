@@ -60,6 +60,9 @@ test "exec mode sets only the named variable, to the trimmed key"
     [%w[Z_AI_API_KEY abc.def]]
 end
 
+@doc """
+main: Prints a provider's credential from its file in the shape asked for, or with `exec` starts a program that holds it in its environment.
+"""
 def main()
   if argv[0] == "exec"
     exec_into(env_of(argv[2], read_file(argv[1])), argv[3], *drop(4, argv))
