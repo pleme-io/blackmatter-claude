@@ -125,6 +125,17 @@ in
       '';
     };
 
+    autoCompactWindow = mkOption {
+      type = types.nullOr (types.ints.between 100000 1000000);
+      default = null;
+      example = 300000;
+      description = ''
+        Tokens of memory at which a conversation is condensed by itself, for
+        every model; `/autocompact` still sets one model apart. `null` leaves
+        it to Claude Code (near 400000 on a model with 1M).
+      '';
+    };
+
     autoMemoryEnabled = mkOption {
       type = types.bool;
       default = true;

@@ -420,6 +420,7 @@ let
   // optAttr "apiKeyHelper" settingsCfg.apiKeyHelper
   // optAttr "alwaysThinkingEnabled" settingsCfg.alwaysThinkingEnabled
   // optAttr "fastModePerSessionOptIn" settingsCfg.fastModePerSessionOptIn
+  // optAttr "autoCompactWindow" settingsCfg.autoCompactWindow
   // optAttr "autoUpdatesChannel" settingsCfg.autoUpdatesChannel
   // optAttr "plansDirectory" settingsCfg.plansDirectory
   // optList "claudeMdExcludes" settingsCfg.claudeMdExcludes
