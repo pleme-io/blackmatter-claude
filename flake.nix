@@ -257,8 +257,13 @@
                     options.blackmatter.components.claude.settings.env = lib.mkOption {
                       type = lib.types.attrsOf lib.types.str;
                     };
+                    options.home = {
+                      homeDirectory = lib.mkOption { type = lib.types.str; };
+                      file = lib.mkOption { type = lib.types.attrsOf lib.types.anything; };
+                    };
                     config = {
                       _module.args = { inherit pkgs; };
+                      home.homeDirectory = "/home/u";
                       blackmatter.components.claude.toolShell.wordSplit = true;
                     };
                   }
@@ -266,7 +271,8 @@
               };
             in
             pkgs.runCommand "tool-shell-reads-as-bash" { inherit asked; } ''
-              said=$(${evaluated.config.blackmatter.components.claude.settings.env.CLAUDE_CODE_SHELL} -fc "$asked")
+              test ${evaluated.config.blackmatter.components.claude.settings.env.CLAUDE_CODE_SHELL} = /home/u/.claude/tool-shell/bin/zsh
+              said=$(${evaluated.config.home.file.".claude/tool-shell".source}/bin/zsh -fc "$asked")
               meant=$(${pkgs.bash}/bin/bash -c "$asked")
               echo "$said"
               test "$said" = "$meant"

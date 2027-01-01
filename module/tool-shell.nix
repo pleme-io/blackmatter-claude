@@ -14,6 +14,11 @@
 # to a bare `$var`: "$sha:refs/heads/x" becomes "<sha>efs/heads/x", with
 # status 0. With it the text is literal, and an array counts from 0 and is
 # written `"${a[@]}"`, as in bash. frost reads the text literally already.
+#
+# A session keeps the path it started with. A store path there is collected
+# once a rebuild replaced it: on ryn, 2027-01-01 04:00, nix-gc ended every
+# command of two running sessions with a bare "Exit code 1". So the path is
+# `dir`, a link each activation swaps, as `hooks.dir` is.
 {
   lib,
   config,
@@ -42,9 +47,15 @@ in
       defaultText = lib.literalExpression "pkgs.zsh";
       description = "The zsh the tool-shell wrapper runs.";
     };
+    dir = lib.mkOption {
+      type = lib.types.str;
+      default = ".claude/tool-shell";
+      description = "Home-relative link to this generation's tool shell; CLAUDE_CODE_SHELL names bin/zsh under it.";
+    };
   };
 
   config = lib.mkIf (cfg.wordSplit || cfg.bashParameters) {
-    blackmatter.components.claude.settings.env.CLAUDE_CODE_SHELL = "${wrapped}/bin/zsh";
+    home.file.${cfg.dir}.source = wrapped;
+    blackmatter.components.claude.settings.env.CLAUDE_CODE_SHELL = "${config.home.homeDirectory}/${cfg.dir}/bin/zsh";
   };
 }
