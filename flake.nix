@@ -548,11 +548,34 @@
                   }
                 ];
               };
+              tiers = evaluated: lib.mapAttrs (_: m: m.id) evaluated.config.blackmatter.components.claude.providers.glm.models;
+              flagship = {
+                opus = "glm-5.4[1m]";
+                sonnet = "glm-5.4[1m]";
+                fable = "glm-5.4[1m]";
+                haiku = "glm-5.3-flash[1m]";
+              };
+              pinned = hm.extendModules {
+                modules = [
+                  {
+                    blackmatter.components.claude.providers.glm.models.opus = {
+                      id = "glm-5.3[1m]";
+                      name = "GLM-5.3";
+                    };
+                  }
+                ];
+              };
               glm = lib.head hm.config.home.packages;
               server = pkgs.callPackage ./module/zai-mcp-server { };
               vision = "${server}/bin/zai-mcp-server";
               plugins = lib.filter (lib.hasPrefix "--plugin-dir=") glm.flags;
             in
+            assert lib.assertMsg (
+              tiers hm == flagship
+            ) "zai-glm: the tiers default to ${builtins.toJSON (tiers hm)}, wanted ${builtins.toJSON flagship}";
+            assert lib.assertMsg (
+              tiers pinned == flagship // { opus = "glm-5.3[1m]"; }
+            ) "zai-glm: one tier set by hand must move that tier only, got ${builtins.toJSON (tiers pinned)}";
             assert lib.assertMsg (lib.length plugins == 2) "zai-glm: expected both Z.ai plugins, got ${builtins.toJSON plugins}";
             assert lib.assertMsg (
               hm.config.blackmatter.components.claude.bearerHeadersHelper "/run/mcp token"

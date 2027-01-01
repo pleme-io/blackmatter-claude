@@ -152,9 +152,9 @@ in
     {
       blackmatter.components.claude.providers.glm =
         let
-          glm53 = {
-            id = "glm-5.3[1m]";
-            name = "GLM-5.3";
+          flagship = {
+            id = "glm-5.4[1m]";
+            name = "GLM-5.4";
           };
           flash = {
             id = "glm-5.3-flash[1m]";
@@ -164,9 +164,9 @@ in
         {
           baseUrl = mkDefault "https://api.z.ai/api/anthropic";
           models = lib.mapAttrs (_: mkDefault) {
-            opus = glm53;
-            sonnet = glm53;
-            fable = glm53;
+            opus = flagship;
+            sonnet = flagship;
+            fable = flagship;
             haiku = flash;
           };
           mcpServers = lib.mapAttrs (_: mkDefault) {

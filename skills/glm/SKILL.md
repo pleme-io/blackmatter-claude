@@ -3,8 +3,8 @@ name: glm
 description: "Hand a task to GLM through claude-glm; second opinion"
 allowed-tools: Bash, Read
 metadata:
-  version: "0.2.0"
-  last_verified: "2026-11-05"
+  version: "0.3.0"
+  last_verified: "2027-01-01"
   domain_keywords:
     - "glm"
     - "z.ai"
@@ -22,11 +22,15 @@ servers, skills and CLAUDE.md as this session; only the models differ.
 
 | Tier | Model | Use |
 |---|---|---|
-| opus, sonnet, fable | `glm-5.3[1m]` | Default. 1M context, 128K output, text only. |
-| haiku | `glm-5.3-flash[1m]` | Background work and `--model haiku`. About a third of the credits. Multimodal. |
+| opus, sonnet, fable | `glm-5.4[1m]` | Default. 1M context, 128K output, reads images. |
+| haiku | `glm-5.3-flash[1m]` | Background work and `--model haiku`. About a quarter of the credits. Reads images. |
+
+Another model for one run: `claude-glm --model 'glm-5.3[1m]'`. For good: one tier of
+`blackmatter.components.claude.providers.glm.models` in the nix repo.
 
 Reasoning is always on. `/effort low` lowers it and `high` or `max` raise it. It
-cannot be turned off.
+cannot be turned off. GLM-5.4 can think in circles for a long time (Z.ai says so):
+give a headless run a time limit, and lower the effort when it does.
 
 ## When
 
@@ -74,14 +78,18 @@ Max plan: 28,000 credits per 5 hours and 140,000 per week. Credits per call are
 
 | Model | in | cached | out |
 |---|---|---|---|
+| GLM-5.4 | 4.6 | 1.1 | 16 |
 | GLM-5.3 | 6.9 | 1.7 | 24 |
-| GLM-5.3-Flash | 2.3 | 0.56 | 8 |
+| GLM-5.3-Flash | 1.15 | 0.28 | 4 |
+
+Read on 2027-01-01 from <https://docs.z.ai/devpack/overview>; Z.ai changes these.
+
 
 - Off-peak is half price. Peak is Monday to Friday, 14:00 to 18:00 Singapore
   time, which is 06:00 to 10:00 UTC.
-- A large context costs on every turn: 500K cached is 85 credits per turn on
-  GLM-5.3. Compact a long session.
-- Only GLM-5.3 and GLM-5.3-Flash are on the plan. Do not pick another model from
+- A large context costs on every turn: 500K cached is 55 credits per turn on
+  GLM-5.4. Compact a long session.
+- Only GLM-5.4, GLM-5.3 and GLM-5.3-Flash are on the plan. Do not pick another model from
   `/v1/models`.
 - Max guidance is "2 or more projects simultaneously". Limits are dynamic, so
   back off when requests answer 429.
