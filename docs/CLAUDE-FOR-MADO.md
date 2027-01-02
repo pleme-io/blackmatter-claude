@@ -1,3 +1,8 @@
+---
+kind: explanation
+checked: 2026-06-30
+---
+
 # Claude, fitted to mado
 
 > The inverse of [`mado/docs/MADO-FOR-CLAUDE-CODE.md`](https://github.com/pleme-io/mado/blob/main/docs/MADO-FOR-CLAUDE-CODE.md).
